@@ -1,6 +1,18 @@
 # 自動検証の運用
 
-TASK-006 で [GitHub Actions の設定](../.github/workflows/checks.yml) を用意した。現時点では Git のリモートが未設定で、GitHub 上の実行結果は未確認。接続済み GitHub から参照できるリポジトリ一覧にも、この作業先と対応する `kamiken` は見つかっていない。リポジトリの新規作成・公開・送信はまだ行っていない。
+TASK-006 で [GitHub Actions の設定](../.github/workflows/checks.yml) を用意した。`origin` は公開の [HodakaShigemi/kendo-sposho-jimu](https://github.com/HodakaShigemi/kendo-sposho-jimu)。初回 push の [Checks #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/48059602862) で、Ubuntu 上の3つの Node.js 環境すべてが合格した。2026年12月9日、公開化を確認した後に `main` のブランチ保護を設定した。
+
+## 確認済みの実行結果
+
+2026年12月8日、`main` の `3484434e365a986245b51608a5b53cbadf746c72` に対する push イベントを確認した。3つとも依存導入・全テストのステップが成功し、ログで30件合格・失敗0件を確認した。
+
+| ジョブ | 実際の Node.js | 結果 |
+| --- | --- | --- |
+| Tests (Node 22.12.0) | 22.12.0 | 30件合格 |
+| Tests (Node 24) | 24.22.3 | 30件合格 |
+| Tests (Node 26) | 26.13.1 | 30件合格 |
+
+PR イベントと失敗時のマージ制限は、[検証用PR #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/pull/1) で確認済み。[Checks #4](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/48185849191) で3環境すべての既存30件が合格し、検証用の1件だけが意図どおり失敗した。GitHub の PR API は `mergeable_state: blocked` を返し、マージが止まることを確認した。PR はマージせずに閉じ、検証用ブランチも削除した。検証用の失敗テストは main に含まれていない。
 
 ## ローカルと CI の共通手順
 
@@ -28,15 +40,32 @@ npm test
 
 パスで起動を除外しないため、設定や文書の変更でもチェックが作られる。Actions は検証したコミット SHA に固定し、更新時に公式リリースと差分を確認する。必要な権限は `contents: read`、checkout 後の認証情報は保持しない。npm の取得キャッシュを使うが、毎回 `npm ci` で依存を構築する。この設定にデプロイや自動マージ、独自のシークレットは不要。
 
-## GitHub 接続後の確認
+## main の保護設定
 
-1. このローカル履歴を送るリポジトリを確定し、リモートを登録する。未作成なら作成先と公開範囲を決める。
-2. ワークフローを含む変更を送信し、Actions が実行できること、3つのジョブが成功することを確認する。
-3. PR の Checks に同じ結果が出ることを確認する。外部からの PR は GitHub 側の実行承認が必要になる場合がある。
-4. 保護するブランチの ruleset / branch protection で、この3つのジョブを必須チェックにする。ワークフローの追加だけでは、失敗時のマージ禁止は強制されない。管理者の例外も含め、運用に合わせて設定する。
-5. 動作確認用の変更でチェック失敗時にマージできないことを確認し、TASK-006 に実行 URL とコミットを記録する。
+[ブランチ保護の設定](https://github.com/HodakaShigemi/kendo-sposho-jimu/settings/branches) に、完全一致の `main` を対象とする classic branch protection rule を作成した。
 
-現在はこの接続・実行・必須チェック設定を実施していない。GitHub の利用条件や権限により設定できる範囲が異なるため、実際のリポジトリで確認する。
+| 設定 | 値 |
+| --- | --- |
+| PR 経由の更新 | 必須 |
+| 他の人のレビュー承認 | 必須にしない（1人で開発できるようにする） |
+| 必須ステータスチェック | 上記3ジョブすべて |
+| チェックの発行元 | GitHub Actions（app ID 15368） |
+| 最新の main への追随 | 必須 |
+| 管理者の迂回 | 許可しない |
+| force push / ブランチ削除 | 許可しない |
+
+保存後の API でも `protected: true`、`enforcement_level: everyone`、3つのジョブと発行元の一致を確認した。GitHub 連携ツールは保護設定の変更に対応していないため、ログイン済みブラウザから保存した。
+
+非公開だった12月8日時点ではプラン条件により保護設定を利用できなかったが、ユーザーによる公開化で解消した。今回は公開状態の確認と保護設定だけを行い、課金は変更していない。
+
+## 変更を統合する手順
+
+1. 作業ブランチへ変更を push し、`main` 向けの PR を作る。main への直接 push は使わない。
+2. PR の最新コミットの3ジョブがすべて合格したことを確認する。外部からの PR は GitHub 側の実行承認が必要になる場合がある。
+3. main が先に進んだら作業ブランチに取り込み、再度 CI の合格を確認する。
+4. 合格した PR をマージする。管理者にも同じ条件が適用される。
+
+CI ジョブ名を変える際は、ブランチ保護の必須チェック名も合わせて更新する。古い名前が必須のまま残ると、チェック待ちが解消しない。
 
 ## 実装に合わせて追加する検証
 

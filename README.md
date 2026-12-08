@@ -4,13 +4,25 @@
 
 実装方針と工程は [企画メモ](企画メモ.md) を参照してください。
 
+## 現在できていること
+
+| 対象 | 現状 | 参照先 |
+| --- | --- | --- |
+| Apps Script 版 | 大会一覧・詳細、概要更新、利用者の権限判定、更新競合の検出を実装 | `apps-script/` と本書の初期設定手順 |
+| PWA 向けの共通部分 | JSON Schema、業務判定、入力・整合性の検証、メモリ上のモックを実装 | [接続手順](contracts/README.md) |
+| 自動検証 | 30件のテストとGitHub CI、mainの必須チェックを整備 | [自動検証の運用](docs/automated-checks.md) |
+| PWA 本体・実 API | 画面の移植、Manifest・Service Worker、PWA 用の認証・永続保存は未実装 | [タスク一覧](tasks/README.md) |
+| 参加確認機能 | 共通の概要形式と集計判定まで実装。CSV 解析・名簿照合・確定保存はこのリポジトリに未実装 | [参加確認の接続タスク](tasks/TASK-005-participation-integration.md) |
+
+Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA の採用は決定済みですが、Vite + TypeScript や Firebase の構成は採用前の推奨案です。アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
+
 ## 開発の進め方
 
 - エージェント共通の開発指示は [AGENTS.md](AGENTS.md)、団の業務資料は [AGENT.md](AGENT.md) に分けています。
 - 開発作業は [タスク一覧と運用方法](tasks/README.md) に従い、[タスクのひな型](tasks/TEMPLATE.md) に目的・範囲・完了条件・確認結果を記録します。
 - 構成の比較・推奨案・共通 API の形式は [PWA 設計案](docs/pwa-architecture.md) にまとめています。推奨案の提出と、サービスの採用・課金・移行の実施は区別します。
 - [TASK-002：共通データ・API のスキーマとモック](tasks/TASK-002-shared-contracts.md) は実装済みです。画面や個別業務から使う方法は [共通部分の接続手順](contracts/README.md) を参照してください。クラウドの選択・接続はまだ行っていません。
-- CI の設定は [TASK-006](tasks/TASK-006-automated-checks.md) で用意しました。[自動検証の運用](docs/automated-checks.md) に従い、GitHub 接続後に実行結果と必須チェックを確認します。Worktree による並行開発と、自動での次タスク起動は未導入です。
+- CI の設定は [TASK-006](tasks/TASK-006-automated-checks.md) で用意し、GitHub 上で3環境すべてのテスト合格を確認しました。main への統合はPR経由とし、管理者も3つの必須チェックに従います。[自動検証の運用](docs/automated-checks.md) を参照してください。Worktree による並行開発と、自動での次タスク起動は未導入です。
 
 ## PWA の開発方針
 
@@ -24,7 +36,7 @@
 
 ## 現在の実装
 
-現在の `apps-script/` は Google Apps Script ウェブアプリの実装です。大会一覧と大会詳細をスマートフォンで確認でき、更新者が業務の概要を保存できます。状態が変わったときは、保存を確認してから画面にお礼を表示します。効果音はページを開いた時点でオフです。
+現在の画面実装は `apps-script/` の Google Apps Script ウェブアプリです。大会一覧と大会詳細をスマートフォンで確認でき、更新者が業務の概要を保存できます。状態が変わったときは、保存を確認してから画面にお礼を表示します。効果音はページを開いた時点でオフです。
 
 PWA の配信設定、ホーム画面追加用の設定、Service Worker、新しい通信・認証方式は、これから実装します。以下の初期設定と確認手順は、現在の Apps Script 版に対するものです。
 
@@ -41,7 +53,7 @@ npm test
 
 共通部分だけを確認する場合は `npm run test:shared`。`npm test` は既存と共通部分の全件を `node --test tests/*.test.cjs` で実行します。スキーマ、前提の欠落・循環、再送、競合、権限、保存前後の失敗を検証します。使用例と各メソッドの戻り値は [接続手順](contracts/README.md) を参照してください。
 
-現在はローカルの Node.js 上での確認です。実際のログイン・永続保存、ブラウザのビルド、実端末の PWA 起動、CI での実行は未確認です。
+ローカルと GitHub CI では、共通部分と既存の Apps Script 版の代替サービスによるテストを確認しています。PWA 用の実認証・永続保存・ブラウザのビルドは未実装で、実端末の PWA 起動も未確認です。
 
 ## 自動検証
 
@@ -52,7 +64,11 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm test
 ```
 
-現時点ではリモートが未設定のため、GitHub 上では未実行です。接続後は PR の Checks に出る3つの `Tests (Node …)` がすべて成功したことを確認します。失敗時のマージ禁止には、GitHub 側で必須チェックの設定も必要です。接続・再実行・後続で追加する検証と手動確認は [自動検証の運用](docs/automated-checks.md) を参照してください。
+`origin` は公開の [HodakaShigemi/kendo-sposho-jimu](https://github.com/HodakaShigemi/kendo-sposho-jimu) です。初回 push の [Checks #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/48059602862) で、3環境とも30件すべて合格しました。
+
+`main` はPR経由の更新、3ジョブの合格、最新の main への追随が必須です。管理者の迂回・force push・削除は許可していません。1人で開発できるよう、別の人のレビュー承認は必須にしていません。作業ブランチからPRを作る手順は [自動検証の運用](docs/automated-checks.md) を参照してください。
+
+2026年12月9日の [検証用PR #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/pull/1) で、意図的なCI失敗がマージをブロックすることも確認しました。検証PRはマージせずに閉じています。
 
 ## 現在の Apps Script 版：Google 側の初期設定
 
