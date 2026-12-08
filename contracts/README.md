@@ -112,7 +112,7 @@ console.log(saved.status, saved.body);
 - TASK-003：ブラウザ向けのバンドル、画面接続、PWA ビルド。現在は ESM と JSON import attributes を使う Node.js 上の確認。ブラウザ配信時は Ajv のコンパイル方式と CSP の両立も確認し、必要ならビルド時に検証関数を生成する。[Ajv の実行環境](https://ajv.js.org/guide/environments.html)
 - TASK-004：実認証、HTTP、保存、トランザクション、権限設定。モックの `setSession` / `failNext` を実 API に公開しない。
 - TASK-005：個別機能の成果物と接続し、サーバー側で参加確認の人数・概要を確定する。
-- TASK-006：この npm 手順を使う CI 設定を追加済み。[自動検証の運用](../docs/automated-checks.md) に従い、GitHub 接続後に実行・必須チェックを確認する。現時点ではローカルでの検証のみ。
+- TASK-006：この npm 手順を使う CI を追加し、GitHub 上の3環境で30件すべて合格。必須チェックの強制には非公開リポジトリのプラン条件が残る。[自動検証の運用](../docs/automated-checks.md) を参照する。
 - TASK-007：Android / iPhone のホーム画面追加と実アカウントでの確認。
 
 参照：[JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12)、[Ajv のスキーマ対応](https://ajv.js.org/json-schema.html)、[日付形式の検証](https://ajv.js.org/guide/formats.html)。
