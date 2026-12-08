@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-共通部分だけは `npm run test:shared`。全件の `npm test` は既存の `node --test tests/*.test.cjs` と同じコマンド。Node.js 26.13.1 で実行確認した。依存の版は `package-lock.json` で固定している。
+共通部分だけは `npm run test:shared`。全件の `npm test` は既存の `node --test tests/*.test.cjs` と同じコマンド。ローカルの Node.js 26.13.1 と、GitHub CI の22.12.0・24.22.3・26.13.1で30件すべての合格を確認済み。実行記録は [自動検証の運用](../docs/automated-checks.md) を参照する。依存の版は `package-lock.json` で固定している。
 
 ## スキーマと例
 

@@ -13,6 +13,7 @@
 | TASK-005 | 参加確認と共通情報の接続 | [TASK-005-participation-integration.md](TASK-005-participation-integration.md) |
 | TASK-006 | 自動検証 | [TASK-006-automated-checks.md](TASK-006-automated-checks.md) |
 | TASK-007 | 初期登録・移行・実機確認・配信手順 | [TASK-007-release-preparation.md](TASK-007-release-preparation.md) |
+| TASK-008 | README・エージェント向け文書の点検と更新 | [TASK-008-documentation-refresh.md](TASK-008-documentation-refresh.md) |
 
 構成案と、各タスクを並行して進められる条件は [PWA 設計案](../docs/pwa-architecture.md) を参照する。
 
@@ -33,7 +34,7 @@
 
 ## 作成と引き継ぎ
 
-1. [TEMPLATE.md](TEMPLATE.md) を複製し、未使用の ID を割り当てる。ファイル名は `TASK-008-short-name.md` のようにする。
+1. [TEMPLATE.md](TEMPLATE.md) を複製し、未使用の ID を割り当てる。ファイル名は `TASK-009-short-name.md` のようにする。
 2. 目的、成果物、変更範囲、前提、完了条件、確認方法を具体化する。実装済みかどうか判定できる条件を書く。
 3. 一覧に登録する。前提条件が満たされれば「着手可」にする。
 4. 作業を依頼するチャットに、タスク ID またはファイルを渡す。担当チャットは着手時に担当欄と状態を更新する。
@@ -41,7 +42,7 @@
 
 1つのタスクで1つの成果を扱う。例えば「参加確認のすべて」ではなく、「CSV を解析し取り込み前の確認情報を返す」「対象者と回答を対応づけ、未回答を判定する」のように分けられる。
 
-複数のチャットが同じタスクへ重複着手しないよう、進行中の担当を確認する。CI の設定と接続後の確認は [自動検証の運用](../docs/automated-checks.md) を参照する。並行開発用の Worktree、自動起動の仕組みは今後の工程で整える。
+複数のチャットが同じタスクへ重複着手しないよう、進行中の担当を確認する。設定済みの CI・main の必須チェックとPRによる統合手順は [自動検証の運用](../docs/automated-checks.md) を参照する。並行開発用の Worktree、自動起動の仕組みは今後の工程で整える。
 
 ## 共通の完了判定
 
