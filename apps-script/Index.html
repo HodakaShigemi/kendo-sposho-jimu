@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<style>
+  :root { color-scheme:light dark; }
+  body { margin:0 10px; background:light-dark(#f3f5f7,#151c24); }
+  #kendo-compact-overview .kd-feedback { position:fixed; inset:auto 0 max(8px,env(safe-area-inset-bottom)); width:min(430px,calc(100% - 20px)); margin:0 auto; background:var(--kd-panel); z-index:1; }
+  #kendo-compact-overview .kd-feedback:not(:empty) { padding:8px 16px; border:1px solid var(--kd-line); border-radius:12px; }
+  #kendo-compact-overview:has(.kd-feedback:not(:empty)) .kd-stage { padding-bottom:68px; }
+  #kendo-compact-overview .kd-error { color:light-dark(#9c2525,#ffb4ab); }
+  #kendo-compact-overview button:disabled { opacity:.55; }
+  #kendo-compact-overview :is(.kd-summary,.kd-nextline,.kd-waitline,.kd-taskname) { overflow-wrap:anywhere; }
+  #kendo-compact-overview :is(.kd-summary,.kd-nextline,.kd-waitline) { white-space:pre-line; }
+  #kendo-compact-overview { --kd-bg:light-dark(#f3f5f7,#151c24); --kd-panel:light-dark(#ffffff,#202a35); --kd-ink:light-dark(#1d3041,#edf2f8); --kd-sub:light-dark(#526473,#b5c4d2); --kd-line:light-dark(#dce3e9,#3b4b5b); --kd-accent:light-dark(#24465c,#b6d9f0); --kd-onaccent:light-dark(#ffffff,#122b3d); --kd-note:light-dark(#faf0d9,#45391f); --kd-noteink:light-dark(#725012,#f4d591); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; color:var(--kd-ink); }
+  #kendo-compact-overview * { box-sizing:border-box; }
+  #kendo-compact-overview [hidden] { display:none !important; }
+  #kendo-compact-overview .kd-stage { padding:12px 0; }
+  #kendo-compact-overview .kd-app { width:100%; max-width:430px; margin:auto; background:var(--kd-bg); border:1px solid var(--kd-line); border-radius:24px; overflow:hidden; font-size:15px; line-height:1.65; }
+  #kendo-compact-overview .kd-header { padding:14px 16px 10px; background:var(--kd-panel); border-bottom:1px solid var(--kd-line); }
+  #kendo-compact-overview p, #kendo-compact-overview h2, #kendo-compact-overview h3 { margin:0; }
+  #kendo-compact-overview .kd-eyebrow { color:var(--kd-sub); font-size:12px; letter-spacing:.03em; }
+  #kendo-compact-overview h2 { font-size:22px; font-weight:600; line-height:1.4; margin:3px 0 6px; }
+  #kendo-compact-overview h3 { font-size:16px; font-weight:600; }
+  #kendo-compact-overview .kd-row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  #kendo-compact-overview .kd-meta { color:var(--kd-sub); font-size:13px; }
+  #kendo-compact-overview button { font:inherit; color:inherit; background:var(--kd-panel); border:1px solid var(--kd-line); border-radius:10px; padding:10px 13px; min-height:44px; text-align:left; }
+  #kendo-compact-overview button:focus-visible, #kendo-compact-overview summary:focus-visible { outline:3px solid var(--kd-accent); outline-offset:3px; }
+  #kendo-compact-overview .kd-primary { background:var(--kd-accent); color:var(--kd-onaccent); border-color:var(--kd-accent); text-align:center; }
+  #kendo-compact-overview .kd-textbutton { border:0; padding:4px 0; background:transparent; color:var(--kd-accent); }
+  #kendo-compact-overview .kd-content { padding:12px; display:grid; gap:12px; }
+  #kendo-compact-overview .kd-section { display:grid; gap:12px; }
+  #kendo-compact-overview .kd-tournament { display:block; width:100%; background:var(--kd-panel); border:1px solid var(--kd-line); border-radius:14px; overflow:hidden; }
+  #kendo-compact-overview .kd-tournament-header { padding:6px 12px 10px; border-bottom:1px solid var(--kd-line); display:grid; gap:3px; }
+  #kendo-compact-overview .kd-tournament-header h3 { font-size:18px; }
+  #kendo-compact-overview .kd-tournament-header .kd-textbutton { font-size:17px; font-weight:600; }
+  #kendo-compact-overview .kd-date { font-size:12px; color:var(--kd-sub); white-space:nowrap; }
+  #kendo-compact-overview .kd-overview-count { display:flex; gap:6px 14px; flex-wrap:wrap; color:var(--kd-sub); font-size:12px; }
+  #kendo-compact-overview .kd-overview-count strong { color:var(--kd-ink); font-weight:600; }
+  #kendo-compact-overview .kd-task.kd-cardtask { border:0; border-radius:0; border-bottom:1px solid var(--kd-line); }
+  #kendo-compact-overview .kd-task.kd-cardtask:last-child { border-bottom:0; }
+  #kendo-compact-overview .kd-cardtask summary { padding:10px 12px; }
+  #kendo-compact-overview .kd-cardtask .kd-summary { font-size:13px; margin-top:3px; }
+  #kendo-compact-overview .kd-cardtask .kd-nextline { font-size:14px; margin-top:3px; }
+  #kendo-compact-overview .kd-taskheading { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:7px; }
+  #kendo-compact-overview .kd-taskname { display:flex; gap:5px; align-items:center; min-width:0; }
+  #kendo-compact-overview .kd-disclosure { display:inline-block; color:var(--kd-sub); transform:rotate(0deg); }
+  #kendo-compact-overview .kd-task[open] .kd-disclosure { transform:rotate(90deg); }
+  #kendo-compact-overview .kd-due { font-size:12px; color:var(--kd-sub); white-space:nowrap; }
+  #kendo-compact-overview .kd-waitline { font-size:13px; margin-top:3px; color:var(--kd-noteink); }
+  #kendo-compact-overview .kd-completed summary { padding-top:8px; padding-bottom:8px; }
+  #kendo-compact-overview .kd-status { font-size:12px; color:var(--kd-sub); white-space:nowrap; }
+  #kendo-compact-overview .kd-status-ready { color:var(--kd-accent); }
+  #kendo-compact-overview .kd-count { color:var(--kd-accent); font-weight:500; }
+  #kendo-compact-overview .kd-flag { display:inline-block; border-radius:5px; padding:2px 7px; color:var(--kd-noteink); background:var(--kd-note); font-size:12px; }
+  #kendo-compact-overview .kd-task { background:var(--kd-panel); border:1px solid var(--kd-line); border-radius:12px; }
+  #kendo-compact-overview .kd-task summary { padding:10px 12px; list-style:none; min-height:44px; }
+  #kendo-compact-overview .kd-task summary::-webkit-details-marker { display:none; }
+  #kendo-compact-overview .kd-taskname { font-weight:600; }
+  #kendo-compact-overview .kd-task .kd-summary { margin-top:3px; }
+  #kendo-compact-overview .kd-nextline { margin-top:3px; font-size:14px; }
+  #kendo-compact-overview .kd-details { padding:0 15px 16px; border-top:1px solid var(--kd-line); }
+  #kendo-compact-overview dl { display:grid; grid-template-columns:5em minmax(0,1fr); gap:7px 10px; margin:14px 0; font-size:14px; }
+  #kendo-compact-overview dt { color:var(--kd-sub); }
+  #kendo-compact-overview dd { margin:0; overflow-wrap:anywhere; }
+  #kendo-compact-overview .kd-editor { display:grid; gap:12px; margin-top:14px; }
+  #kendo-compact-overview label { display:grid; gap:4px; font-size:14px; }
+  #kendo-compact-overview input, #kendo-compact-overview textarea, #kendo-compact-overview select { width:100%; min-width:0; font:inherit; font-size:16px; padding:10px; color:var(--kd-ink); border:1px solid var(--kd-line); border-radius:8px; background:var(--kd-panel); }
+  #kendo-compact-overview textarea { resize:vertical; min-height:80px; }
+  #kendo-compact-overview .kd-editor-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  #kendo-compact-overview .kd-live { padding:0 16px; color:var(--kd-sub); font-size:13px; }
+  @media(max-width:360px) { #kendo-compact-overview .kd-header { padding:12px 14px 8px; } #kendo-compact-overview .kd-content { padding:10px; } #kendo-compact-overview .kd-taskheading { gap:5px; } }
+</style>
+</head>
+<body>
+<div id="kendo-compact-overview">
+  <div class="kd-stage">
+    <div class="kd-app">
+      <header class="kd-header">
+        <p class="kd-eyebrow">上戸田剣道スポーツ少年団</p>
+        <h2>大会の準備</h2>
+        <div class="kd-row">
+          <span class="kd-meta" data-role></span>
+          <button type="button" class="kd-textbutton" data-action="sound" aria-pressed="false" hidden>効果音 オフ</button>
+        </div>
+      </header>
+      <main class="kd-content" data-content>読み込み中…</main>
+      <p class="kd-live kd-feedback" data-live role="status"></p>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('kendo-compact-overview');
+  const content = root.querySelector('[data-content]');
+  const live = root.querySelector('[data-live]');
+  const soundButton = root.querySelector('[data-action="sound"]');
+  const statuses = ['未着手', '対応中', '返答待ち', '完了', '対象外'];
+  const updatedFormat = new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  let tournaments = [];
+  let selected = null;
+  let viewer = true;
+  let saving = false;
+  let audioContext;
+  let soundEnabled = false;
+
+  function updatedLabel(value) {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? updatedFormat.format(date) : value || '未更新';
+  }
+
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = value => String(value).replace(/[&<>"']/g, character => entities[character]);
+  const dateLabel = value => value ? value.replaceAll('-', '/') : '日程未定';
+  const isPending = task => !['完了', '対象外'].includes(task.state);
+  const blockers = (task, tournament) => task.dependsOn
+    .map(id => tournament.tasks.find(candidate => candidate.id === id))
+    .filter(candidate => candidate && isPending(candidate));
+
+  function phase(task, tournament) {
+    if (!isPending(task)) return { kind: 'done', label: task.state };
+    if (blockers(task, tournament).length) return { kind: 'blocked', label: '前提待ち' };
+    if (task.state === '返答待ち') return { kind: 'reply', label: '返答待ち' };
+    return { kind: 'ready', label: task.state === '対応中' ? '対応中' : '着手可' };
+  }
+
+  function taskHTML(task, tournament) {
+    const { kind, label } = phase(task, tournament);
+    let waiting = '';
+    if (kind === 'blocked') waiting = blockers(task, tournament).map(item => item.name).join('・') + 'の完了';
+    if (kind === 'reply') waiting = task.waiting;
+    const nextLabel = kind === 'blocked' ? '解消後' : '次';
+    const badge = { blocked: 'kd-flag', reply: 'kd-flag', ready: 'kd-status kd-status-ready', done: 'kd-status' }[kind];
+    const dependencies = task.dependsOn
+      .map(id => tournament.tasks.find(item => item.id === id)?.name || id).join('・');
+    const due = task.due ? dateLabel(task.due).slice(5).replace(/\b0/g, '') : '未設定';
+
+    return `<details class="kd-task kd-cardtask ${kind === 'done' ? 'kd-completed' : ''}"
+        data-task="${esc(task.id)}" data-tournament="${esc(tournament.id)}">
+      <summary>
+        <div class="kd-taskheading">
+          <span class="kd-taskname"><span class="kd-disclosure" aria-hidden="true">›</span>${esc(task.name)}</span>
+          <span class="${badge}">${esc(label)}</span>
+          ${isPending(task) ? `<span class="kd-due">期限 ${esc(due)}</span>` : ''}
+        </div>
+        <p class="kd-summary">${esc(task.summary)}</p>
+        ${waiting ? `<p class="kd-waitline">待ち：${esc(waiting)}</p>` : ''}
+        ${isPending(task) && task.next ? `<p class="kd-nextline">${nextLabel}：${esc(task.next)}</p>` : ''}
+      </summary>
+      <div class="kd-details">
+        <dl>
+          <dt>担当</dt><dd>${esc(task.owner)}</dd>
+          <dt>状態</dt><dd>${esc(label)}</dd>
+          <dt>前提となる業務</dt><dd>${esc(dependencies || 'なし')}</dd>
+          <dt>更新</dt><dd>${esc(updatedLabel(task.updated))}</dd>
+        </dl>
+        ${viewer ? '' : `<button type="button" data-action="edit"
+          data-tournament="${esc(tournament.id)}" data-id="${esc(task.id)}">概要を更新</button>`}
+        <div data-editor></div>
+      </div>
+    </details>`;
+  }
+
+  function countsHTML(tournament) {
+    const counts = { ready: 0, reply: 0, blocked: 0, done: 0 };
+    for (const task of tournament.tasks) counts[phase(task, tournament).kind]++;
+    return `<div class="kd-overview-count">
+      <span>着手・対応可 <strong>${counts.ready}</strong></span>
+      <span>返答待ち <strong>${counts.reply}</strong></span>
+      <span>前提待ち <strong>${counts.blocked}</strong></span>
+    </div>`;
+  }
+
+  function tournamentHTML(tournament) {
+    return `<article class="kd-tournament" aria-label="${esc(tournament.name)}の準備全体">
+      <header class="kd-tournament-header">
+        <div class="kd-row">
+          <h3><button type="button" class="kd-textbutton" data-action="open"
+            data-tournament="${esc(tournament.id)}" aria-label="${esc(tournament.name)}の大会詳細">${esc(tournament.name)} ›</button></h3>
+          <span class="kd-date">${esc(dateLabel(tournament.date))}</span>
+        </div>
+        ${countsHTML(tournament)}
+      </header>
+      ${tournament.tasks.map(task => taskHTML(task, tournament)).join('')}
+    </article>`;
+  }
+
+  function render() {
+    if (!tournaments.length) {
+      content.textContent = '登録されている大会はありません。';
+      return;
+    }
+    if (!selected) {
+      content.innerHTML = `<section class="kd-section" aria-label="大会準備の一覧">
+        ${tournaments.map(tournamentHTML).join('')}
+      </section>`;
+      return;
+    }
+
+    const tournament = tournaments.find(item => item.id === selected);
+    const remaining = tournament.tasks.filter(isPending).length;
+    content.innerHTML = `<section class="kd-section">
+      <button type="button" class="kd-textbutton" data-action="back">← 大会一覧へ</button>
+      <h3>${esc(tournament.name)}</h3>
+      <p class="kd-meta">${esc(dateLabel(tournament.date))} · ${esc(tournament.place || '場所未定')}</p>
+      <p class="kd-count">未完了 ${remaining}業務</p>
+      ${countsHTML(tournament)}
+    </section>
+    <section class="kd-section" aria-label="準備の状況">
+      <div class="kd-row"><h3>準備の状況</h3><span class="kd-meta">全${tournament.tasks.length}業務</span></div>
+      <div class="kd-tournament">${tournament.tasks.map(task => taskHTML(task, tournament)).join('')}</div>
+    </section>`;
+  }
+
+  function request(call) {
+    return new Promise((resolve, reject) => {
+      call(google.script.run
+        .withSuccessHandler(result => {
+          if (result.ok) resolve(result);
+          else reject(new Error(result.message));
+        })
+        .withFailureHandler(() => reject(new Error('Google と通信できませんでした。もう一度お試しください。'))));
+    });
+  }
+
+  function toggleSound() {
+    try {
+      if (!soundEnabled) {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) throw new Error('Web Audio API unavailable');
+        audioContext ||= new Audio();
+        audioContext.resume().catch(() => {});
+      }
+      soundEnabled = !soundEnabled;
+      soundButton.setAttribute('aria-pressed', String(soundEnabled));
+      soundButton.textContent = soundEnabled ? '効果音 オン' : '効果音 オフ';
+    } catch {
+      live.textContent = 'このブラウザでは効果音を使えません。';
+    }
+  }
+
+  function giveFeedback() {
+    try {
+      if (typeof navigator.vibrate === 'function') navigator.vibrate(25);
+    } catch {
+      // 保存結果は画面で伝える。
+    }
+    if (!soundEnabled || audioContext?.state !== 'running') return;
+    try {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const now = audioContext.currentTime;
+      oscillator.frequency.setValueAtTime(523.25, now);
+      oscillator.frequency.setValueAtTime(659.25, now + 0.08);
+      gain.gain.setValueAtTime(0.04, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.2);
+    } catch {
+      // 保存結果は画面で伝える。
+    }
+  }
+
+  function openEditor(button) {
+    const tournament = tournaments.find(item => item.id === button.dataset.tournament);
+    const task = tournament.tasks.find(item => item.id === button.dataset.id);
+    const current = content.querySelector('form');
+    if (current) {
+      current.closest('details').open = true;
+      current.elements.state.focus();
+      return;
+    }
+    button.hidden = true;
+    const target = button.parentElement.querySelector('[data-editor]');
+    target.innerHTML = `<form class="kd-editor" data-edit-task="${esc(task.id)}" data-tournament="${esc(tournament.id)}">
+      <label>状態<select name="state">${statuses.map(state => `<option${state === task.state ? ' selected' : ''}>${state}</option>`).join('')}</select></label>
+      <label>今の状況<textarea name="summary" maxlength="500" required>${esc(task.summary)}</textarea></label>
+      <label>次にすること<textarea name="next" maxlength="500">${esc(task.next)}</textarea></label>
+      <label>担当<input name="owner" maxlength="100" value="${esc(task.owner)}" required></label>
+      <label>返答を待っている相手<input name="waiting" maxlength="100" value="${esc(task.waiting)}"></label>
+      <label>期限<input name="due" type="date" value="${esc(task.due)}"></label>
+      <p class="kd-error" data-error role="alert" hidden></p>
+      <div class="kd-editor-actions"><button class="kd-primary" type="submit">保存</button><button type="button" data-action="cancel">キャンセル</button></div>
+    </form>`;
+    target.querySelector('select').focus();
+  }
+
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button[data-action]');
+    if (!button || saving) return;
+    switch (button.dataset.action) {
+      case 'sound':
+        toggleSound();
+        break;
+      case 'retry':
+        load();
+        break;
+      case 'open':
+      case 'back':
+        if (content.querySelector('form') && !window.confirm('編集中の入力を破棄しますか？')) return;
+        selected = button.dataset.tournament || null;
+        live.textContent = '';
+        render();
+        content.querySelector('button')?.focus();
+        break;
+      case 'edit':
+        if (!viewer) openEditor(button);
+        break;
+      case 'cancel': {
+        const editor = button.closest('[data-editor]');
+        const editButton = editor.parentElement.querySelector('[data-action="edit"]');
+        editor.replaceChildren();
+        editButton.hidden = false;
+        editButton.focus();
+        break;
+      }
+    }
+  });
+
+  root.addEventListener('submit', async event => {
+    const form = event.target.closest('[data-edit-task]');
+    if (!form) return;
+    event.preventDefault();
+    if (viewer || saving) return;
+
+    const tournament = tournaments.find(item => item.id === form.dataset.tournament);
+    const index = tournament.tasks.findIndex(item => item.id === form.dataset.editTask);
+    const task = tournament.tasks[index];
+    const payload = {
+      ...Object.fromEntries(new FormData(form)),
+      tournamentId: tournament.id,
+      id: task.id,
+      version: task.version,
+    };
+
+    saving = true;
+    const controls = Array.from(form.elements);
+    controls.forEach(control => { control.disabled = true; });
+    const errorMessage = form.querySelector('[data-error]');
+    errorMessage.hidden = true;
+    live.textContent = '保存中…';
+    if (soundEnabled) audioContext.resume().catch(() => {});
+
+    try {
+      const result = await request(api => api.saveTask(payload));
+      tournament.tasks[index] = result.task;
+      const openRows = new Set(Array.from(content.querySelectorAll('details[open]'), row =>
+        JSON.stringify([row.dataset.tournament, row.dataset.task])));
+      openRows.add(JSON.stringify([tournament.id, task.id]));
+      render();
+      for (const row of content.querySelectorAll('details')) {
+        row.open = openRows.has(JSON.stringify([row.dataset.tournament, row.dataset.task]));
+        if (row.dataset.tournament === tournament.id && row.dataset.task === task.id) {
+          row.querySelector('[data-action="edit"]').focus();
+        }
+      }
+      if (result.stateChanged) {
+        live.textContent = '状態を更新しました。対応ありがとうございます。';
+        giveFeedback();
+      } else {
+        live.textContent = result.changed ? '概要を保存しました。' : '変更はありません。';
+      }
+    } catch (error) {
+      live.textContent = '';
+      errorMessage.textContent = error.message;
+      errorMessage.hidden = false;
+    } finally {
+      saving = false;
+      controls.forEach(control => { control.disabled = false; });
+    }
+  });
+
+  async function load() {
+    content.textContent = '読み込み中…';
+    try {
+      const dashboard = await request(api => api.loadDashboard());
+      viewer = !dashboard.canEdit;
+      tournaments = dashboard.tournaments;
+      root.querySelector('[data-role]').textContent = viewer ? '閲覧' : '閲覧・更新';
+      soundButton.hidden = viewer;
+      render();
+    } catch (error) {
+      const message = document.createElement('p');
+      message.setAttribute('role', 'alert');
+      message.textContent = error.message;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.dataset.action = 'retry';
+      retry.textContent = '再読み込み';
+      content.replaceChildren(message, retry);
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
