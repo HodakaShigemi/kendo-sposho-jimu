@@ -35,6 +35,7 @@
 - PWA のビルド・画面検証の手順を追加した際は、README とタスクの確認方法も更新する。まだ存在しないコマンドを実行済みと報告しない。
 - 現在のテストは Google サービスを代替したテストと画面スクリプトの構文確認を含む。Google アカウントでの実認証、実端末の動作、PWA のホーム画面追加を確認した証拠にはしない。
 - 文書や設定を変更した場合は、参照先・コマンド・現状と計画の区別を確認する。コミット前には `git diff --check` を確認する。
+- GitHub Actions の設定は `.github/workflows/checks.yml`、接続と必須チェックの運用は `docs/automated-checks.md` を参照する。CI では `npm ci --ignore-scripts --no-audit --no-fund` と `npm test` を実行する。CI の設定を追加したことと、GitHub 上で実行・合格したことを分けて報告する。
 
 ## データと結果の扱い
 

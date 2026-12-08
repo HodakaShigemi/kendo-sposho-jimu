@@ -10,7 +10,7 @@
 - 開発作業は [タスク一覧と運用方法](tasks/README.md) に従い、[タスクのひな型](tasks/TEMPLATE.md) に目的・範囲・完了条件・確認結果を記録します。
 - 構成の比較・推奨案・共通 API の形式は [PWA 設計案](docs/pwa-architecture.md) にまとめています。推奨案の提出と、サービスの採用・課金・移行の実施は区別します。
 - [TASK-002：共通データ・API のスキーマとモック](tasks/TASK-002-shared-contracts.md) は実装済みです。画面や個別業務から使う方法は [共通部分の接続手順](contracts/README.md) を参照してください。クラウドの選択・接続はまだ行っていません。
-- Worktree による並行開発、CI、自動での次タスク起動は、今後の工程で導入します。
+- CI の設定は [TASK-006](tasks/TASK-006-automated-checks.md) で用意しました。[自動検証の運用](docs/automated-checks.md) に従い、GitHub 接続後に実行結果と必須チェックを確認します。Worktree による並行開発と、自動での次タスク起動は未導入です。
 
 ## PWA の開発方針
 
@@ -41,7 +41,18 @@ npm test
 
 共通部分だけを確認する場合は `npm run test:shared`。`npm test` は既存と共通部分の全件を `node --test tests/*.test.cjs` で実行します。スキーマ、前提の欠落・循環、再送、競合、権限、保存前後の失敗を検証します。使用例と各メソッドの戻り値は [接続手順](contracts/README.md) を参照してください。
 
-現在はローカルの Node.js 上での確認です。実際のログイン・永続保存、ブラウザのビルド、実端末の PWA 起動、CI での実行は未確認です。自動検証の設定は TASK-006 で追加できます。
+現在はローカルの Node.js 上での確認です。実際のログイン・永続保存、ブラウザのビルド、実端末の PWA 起動、CI での実行は未確認です。
+
+## 自動検証
+
+[GitHub Actions](.github/workflows/checks.yml) は、PR と全ブランチへの push、手動実行を対象に、Node.js 22.12.0・24系・26系で以下を実行する設定です。
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+```
+
+現時点ではリモートが未設定のため、GitHub 上では未実行です。接続後は PR の Checks に出る3つの `Tests (Node …)` がすべて成功したことを確認します。失敗時のマージ禁止には、GitHub 側で必須チェックの設定も必要です。接続・再実行・後続で追加する検証と手動確認は [自動検証の運用](docs/automated-checks.md) を参照してください。
 
 ## 現在の Apps Script 版：Google 側の初期設定
 
