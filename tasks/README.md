@@ -7,6 +7,14 @@
 | ID | 作業 | タスクファイル |
 | --- | --- | --- |
 | TASK-001 | PWA の構成と共通 API の方針を決める | [TASK-001-pwa-architecture.md](TASK-001-pwa-architecture.md) |
+| TASK-002 | 共通データ・API のスキーマとモック | [TASK-002-shared-contracts.md](TASK-002-shared-contracts.md) |
+| TASK-003 | 採用済み画面を PWA の骨組みに移す | [TASK-003-pwa-shell.md](TASK-003-pwa-shell.md) |
+| TASK-004 | 認証付き API と保存 | [TASK-004-authenticated-api.md](TASK-004-authenticated-api.md) |
+| TASK-005 | 参加確認と共通情報の接続 | [TASK-005-participation-integration.md](TASK-005-participation-integration.md) |
+| TASK-006 | 自動検証 | [TASK-006-automated-checks.md](TASK-006-automated-checks.md) |
+| TASK-007 | 初期登録・移行・実機確認・配信手順 | [TASK-007-release-preparation.md](TASK-007-release-preparation.md) |
+
+構成案と、各タスクを並行して進められる条件は [PWA 設計案](../docs/pwa-architecture.md) を参照する。
 
 状態は各タスクファイルの冒頭を正とする。一覧には状態を重複記載しない。「着手可」は、依頼を受ければ開始できるという意味で、自動実行の指示ではない。
 
@@ -25,7 +33,7 @@
 
 ## 作成と引き継ぎ
 
-1. [TEMPLATE.md](TEMPLATE.md) を複製し、未使用の ID を割り当てる。ファイル名は `TASK-002-short-name.md` のようにする。
+1. [TEMPLATE.md](TEMPLATE.md) を複製し、未使用の ID を割り当てる。ファイル名は `TASK-008-short-name.md` のようにする。
 2. 目的、成果物、変更範囲、前提、完了条件、確認方法を具体化する。実装済みかどうか判定できる条件を書く。
 3. 一覧に登録する。前提条件が満たされれば「着手可」にする。
 4. 作業を依頼するチャットに、タスク ID またはファイルを渡す。担当チャットは着手時に担当欄と状態を更新する。
