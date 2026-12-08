@@ -1,0 +1,118 @@
+# 共通データとモックの接続方法
+
+TASK-002 の成果物。画面・API・参加確認が使う共通形式を、クラウドや保存先から独立させている。現在の Apps Script 版はこのモジュールへ切り替えていない。
+
+## 実行
+
+リポジトリのルートで Node.js 22.12 以上と npm を使う。
+
+```sh
+npm ci --ignore-scripts
+npm test
+```
+
+共通部分だけは `npm run test:shared`。全件の `npm test` は既存の `node --test tests/*.test.cjs` と同じコマンド。Node.js 26.13.1 で実行確認した。依存の版は `package-lock.json` で固定している。
+
+## スキーマと例
+
+[v1/dashboard.schema.json](v1/dashboard.schema.json) は JSON Schema Draft 2020-12。ルートは読み込み成功応答であり、ほかの型は `$defs` に定義している。`$id` の `.invalid` URL は識別子で、配信先や取得先ではない。
+
+| 定義名 | 用途 | 動作例 |
+| --- | --- | --- |
+| `user` | 表示用の利用者情報、editor / viewer | 下記の読み込み例に含む |
+| `task` / `tournament` | 大会内の業務 / 大会 | 下記の読み込み例に含む |
+| `dashboardResponse` | 読み込み成功の本文 | [dashboard.valid.json](fixtures/dashboard.valid.json) |
+| `taskRef` | 大会 ID と業務 ID の組み合わせ | `{ "tournamentId": "winter", "taskId": "equipment" }` |
+| `patchRequest` | 不透明な更新版と1項目以上の差分 | [patch.valid.json](fixtures/patch.valid.json)、[不正例](fixtures/patch.invalid.json) |
+| `patchResponse` | 更新後の業務、変更・状態変更の有無 | [patch-response.valid.json](fixtures/patch-response.valid.json) |
+| `errorResponse` | 失敗のコードと安全な表示文 | [error.valid.json](fixtures/error.valid.json) |
+| `participationSummary` | 団員に対応づけた人数の概要 | [participation.valid.json](fixtures/participation.valid.json)、[名簿なし](fixtures/participation.missing.json) |
+
+未知の項目、数値の文字列化、不正な状態、空の概要・担当、実在しない日付を拒否する。空にできる項目もキー自体は必要。日付は `YYYY-MM-DD` または空文字、日時は `YYYY-MM-DDTHH:mm:ss.sssZ` の UTC または空文字。
+
+JSON Schema の検証には Ajv 2020 と ajv-formats の full モードを使う。利用側は次の共通検証を通す。
+
+```js
+import {validateContract, assertContract} from './shared/index.mjs';
+
+const result = validateContract('patchRequest', request);
+// {valid: boolean, issues: [{path, keyword, message}]}
+assertContract('patchRequest', request);
+// 正常なら入力を返し、不正なら ContractValidationError（issues 付き）を投げる。
+```
+
+スキーマだけでは検証しきれない整合性は `shared/validation.mjs` が検証する。
+
+- 大会 ID の重複、大会内の業務 ID の重複、所属大会の不一致、前提業務の欠落・循環。大会が違えば同じ業務 ID を使える。
+- 閲覧者の応答で編集項目が空であること。
+- 集計人数の合計が対象者数に一致し、安全な整数として表せること。
+- 既存実装に合わせた概要・次の行動500、担当・待ち相手100の UTF-16 長制限。絵文字は通常2として数える。
+- 通常の JSON 値であることと、日時の正規化。検証は入力を変更・型変換しない。
+
+HTTP ステータスとエラーコードの対応は [設計案](../docs/pwa-architecture.md#失敗の形式) に従う。スキーマは本文の形式を検証し、HTTP ヘッダーや本人確認を保証するものではない。
+
+## 業務の判定
+
+`analyzeTournament(tournament)` は `{tasks, counts}` を返す。各業務には `id`、`kind`、`label`、`blockerIds` がある。業務の元の順番と基本状態は変更しない。
+
+| 優先順 | 条件 | kind / label |
+| --- | --- | --- |
+| 1 | 完了または対象外 | `done` / 元の状態 |
+| 2 | 未完了の前提がある | `blocked` / 前提待ち |
+| 3 | 基本状態が返答待ち | `reply` / 返答待ち |
+| 4 | それ以外 | `ready` / 対応中または着手可 |
+
+`counts` はこの4区分の件数。返答待ちの相手と前提を両方保持し、前提のない業務は並行して進められる。不整合を検出した大会は例外にし、勝手に着手可へ変換しない。
+
+`getEditableFields(source, role)` は手入力・更新者には6項目、参加確認由来・更新者には `owner` と `due`、閲覧者には空配列を返す。画面上の補助情報であり、実 API でも独立して権限と作成元を確認する。
+
+`assessParticipation(summary)` は `kind`、回答済み・未回答・出欠未確定の人数、`canComplete` を返す。
+
+- 名簿なしは `needs-roster`、対応づけ不完全は `needs-mapping`。人数は `null` のままにする。
+- 照合済みでも対象者0名は `no-targets`、確定取り込み日時がなければ `needs-import`。
+- 未回答または△があれば `waiting`、残っていなければ `ready-for-review`。
+- △は回答済み人数に含め、出欠未確定人数としても区別する。
+- `canComplete` は、対象者が1人以上・確定取り込み済み・未対応/未回答/△なし、という共通の必要条件だけを示す。業務を自動で完了にせず、個別機能で追加する完了条件や選手選抜の完了を代替しない。
+
+名簿なしは `targetCount`・`answers` を `null`、不完全なら `answers` を `null`、照合済みなら `unmappedAnswerGroups: 0` とする。CSV の欄数から団員数を作らない。CSV 解析・名簿照合・概要生成・確定保存は未実装。
+
+## モックで読み込み・保存を試す
+
+リポジトリのルートで `node --input-type=module` を起動し、次を実行できる。
+
+```js
+import {createDashboardMock, analyzeTournament} from './shared/index.mjs';
+
+const api = createDashboardMock();
+const loaded = await api.loadDashboard();
+const tournament = loaded.body.data.tournaments[0];
+console.log(analyzeTournament(tournament));
+const task = tournament.tasks.find(task => task.id === 'equipment');
+const saved = await api.updateTask(
+  {tournamentId: tournament.id, taskId: task.id},
+  {version: task.version, changes: {state: '完了'}}
+);
+console.log(saved.status, saved.body);
+```
+
+両メソッドは Promise を返す。結果は `{status, headers, body}` で、成功・失敗とも `Cache-Control: no-store` を付ける。実際の HTTP 通信はしない。
+
+- `createDashboardMock({tournaments, user, allowed, now})`：省略時はサンプルの更新者・大会、許可済み、現在の UTC 日時を使う。入力と応答は複製し、呼び出し元の変更で内部データが変わらないようにする。
+- `setSession({user, allowed})`：試験用。`user: null` は401、`allowed: false` は403、閲覧者の更新は403を返す。役割指定を本物の認証として使わない。
+- `failNext('loadDashboard')` / `failNext('updateTask')`：次の許可済み読み込み・有効な更新要求を503にする。保存前の失敗は内部データを変更しない。
+- `failNext('updateTask', {afterCommit: true})`：保存できたのに応答を受け取れない状況を503で再現する。再取得してから同じ差分を再送すると、差分なしを確認できる。
+- 不正入力400、対象なし404、異なる変更の古い版409。サーバー時計の不正などは内部情報を含めず500を返す。
+
+更新は指定された文字列の前後空白を除き、省略項目を保持する。差分がない再送は古い版でも成功し、版・日時を更新しない。異なる変更は現在の版に一致する場合だけ保存し、新しい不透明な版を返す。参加確認の生成項目は、この概要更新から変更できない。画面のお礼表示は `changed && stateChanged` の成功時だけ行う。
+
+モックはプロセス内メモリだけを使い、インスタンスの再作成で初期化する。同じインスタンス内の更新を同期的に判定しており、実データベースのトランザクションや複数プロセスの同時実行を検証するものではない。実 API は本物の認証・許可利用者・編集者1人の設定を検証し、同じ契約を満たす保存処理を実装する。
+
+## 後続で確認すること
+
+- TASK-003：ブラウザ向けのバンドル、画面接続、PWA ビルド。現在は ESM と JSON import attributes を使う Node.js 上の確認。ブラウザ配信時は Ajv のコンパイル方式と CSP の両立も確認し、必要ならビルド時に検証関数を生成する。[Ajv の実行環境](https://ajv.js.org/guide/environments.html)
+- TASK-004：実認証、HTTP、保存、トランザクション、権限設定。モックの `setSession` / `failNext` を実 API に公開しない。
+- TASK-005：個別機能の成果物と接続し、サーバー側で参加確認の人数・概要を確定する。
+- TASK-006：この npm 手順を CI へ追加する。現時点ではローカルでの検証のみ。
+- TASK-007：Android / iPhone のホーム画面追加と実アカウントでの確認。
+
+参照：[JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12)、[Ajv のスキーマ対応](https://ajv.js.org/json-schema.html)、[日付形式の検証](https://ajv.js.org/guide/formats.html)。

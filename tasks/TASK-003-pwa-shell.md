@@ -14,7 +14,7 @@
 
 ## 参照・前提
 
-`docs/pwa-architecture.md`、`企画メモ.md`、TASK-002、`apps-script/Index.html`。PWA 採用と画面構成は承認済み。開発構成の採用と共通部分の準備を待つ。
+`docs/pwa-architecture.md`、`企画メモ.md`、TASK-002、`contracts/README.md`、`apps-script/Index.html`。PWA 採用と画面構成は承認済み。共通スキーマ・モックは実装済み。開発構成の採用を待つ。
 
 ## 完了条件
 
@@ -32,5 +32,5 @@
 ## 結果・引き継ぎ
 
 - 変更内容・実施した確認：未着手・未実施。
-- 保留理由と再開条件：TASK-002 の完了と、画面の開発構成の採用。
+- 保留理由と再開条件：TASK-002 は完了。画面の開発構成の採用が残る。
 - 次の作業：TASK-004 の接続と TASK-007 の実機確認。

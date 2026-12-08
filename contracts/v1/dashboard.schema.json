@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kamiken.invalid/contracts/v1/dashboard.schema.json",
+  "title": "Kamiken dashboard API v1",
+  "$ref": "#/$defs/dashboardResponse",
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^(?!\\.{1,2}$)(?=.*\\S)[^/\\u0000-\\u001f]+$"},
+    "version": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S"},
+    "state": {"enum": ["未着手", "対応中", "返答待ち", "完了", "対象外"]},
+    "date": {"anyOf": [{"const": ""}, {"type": "string", "format": "date"}]},
+    "timestamp": {"anyOf": [{"const": ""}, {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}]},
+    "count": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S"},
+    "next": {"type": "string", "maxLength": 500},
+    "owner": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S"},
+    "waiting": {"type": "string", "maxLength": 100},
+    "editableFields": {
+      "type": "array", "uniqueItems": true,
+      "items": {"enum": ["state", "summary", "next", "owner", "waiting", "due"]}
+    },
+    "user": {
+      "type": "object", "additionalProperties": false,
+      "required": ["uid", "displayName", "role"],
+      "properties": {
+        "uid": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "\\S"},
+        "displayName": {"type": "string", "maxLength": 100},
+        "role": {"enum": ["editor", "viewer"]}
+      }
+    },
+    "task": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "tournamentId", "name", "state", "summary", "next", "owner", "waiting", "due", "dependsOn", "updated", "version", "source", "editableFields"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "tournamentId": {"$ref": "#/$defs/id"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S"},
+        "state": {"$ref": "#/$defs/state"}, "summary": {"$ref": "#/$defs/summary"},
+        "next": {"$ref": "#/$defs/next"}, "owner": {"$ref": "#/$defs/owner"},
+        "waiting": {"$ref": "#/$defs/waiting"}, "due": {"$ref": "#/$defs/date"},
+        "dependsOn": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "updated": {"$ref": "#/$defs/timestamp"}, "version": {"$ref": "#/$defs/version"},
+        "source": {"enum": ["manual", "participation"]},
+        "editableFields": {"$ref": "#/$defs/editableFields"}
+      },
+      "allOf": [{
+        "if": {"properties": {"source": {"const": "participation"}}, "required": ["source"]},
+        "then": {"properties": {"editableFields": {"type": "array", "items": {"enum": ["owner", "due"]}}}}
+      }]
+    },
+    "tournament": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "date", "place", "tasks"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S"},
+        "date": {"$ref": "#/$defs/date"}, "place": {"type": "string", "maxLength": 500},
+        "tasks": {"type": "array", "items": {"$ref": "#/$defs/task"}}
+      }
+    },
+    "dashboardResponse": {
+      "type": "object", "additionalProperties": false, "required": ["ok", "data"],
+      "properties": {
+        "ok": {"const": true},
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["user", "tournaments"],
+          "properties": {
+            "user": {"$ref": "#/$defs/user"},
+            "tournaments": {"type": "array", "items": {"$ref": "#/$defs/tournament"}}
+          }
+        }
+      }
+    },
+    "taskRef": {
+      "type": "object", "additionalProperties": false, "required": ["tournamentId", "taskId"],
+      "properties": {"tournamentId": {"$ref": "#/$defs/id"}, "taskId": {"$ref": "#/$defs/id"}}
+    },
+    "patchRequest": {
+      "type": "object", "additionalProperties": false, "required": ["version", "changes"],
+      "properties": {
+        "version": {"$ref": "#/$defs/version"},
+        "changes": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "state": {"$ref": "#/$defs/state"}, "summary": {"$ref": "#/$defs/summary"},
+            "next": {"$ref": "#/$defs/next"}, "owner": {"$ref": "#/$defs/owner"},
+            "waiting": {"$ref": "#/$defs/waiting"}, "due": {"$ref": "#/$defs/date"}
+          }
+        }
+      }
+    },
+    "patchResponse": {
+      "type": "object", "additionalProperties": false, "required": ["ok", "data"],
+      "properties": {
+        "ok": {"const": true},
+        "data": {
+          "type": "object", "additionalProperties": false, "required": ["task", "changed", "stateChanged"],
+          "properties": {
+            "task": {"$ref": "#/$defs/task"}, "changed": {"type": "boolean"}, "stateChanged": {"type": "boolean"}
+          },
+          "allOf": [{
+            "if": {"properties": {"changed": {"const": false}}, "required": ["changed"]},
+            "then": {"properties": {"stateChanged": {"const": false}}}
+          }]
+        }
+      }
+    },
+    "errorResponse": {
+      "type": "object", "additionalProperties": false, "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "error": {
+          "type": "object", "additionalProperties": false, "required": ["code", "message"],
+          "properties": {
+            "code": {"enum": ["VALIDATION_ERROR", "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "VERSION_CONFLICT", "TEMPORARILY_UNAVAILABLE", "INTERNAL_ERROR"]},
+            "message": {"type": "string", "minLength": 1, "maxLength": 500}
+          }
+        }
+      }
+    },
+    "answers": {
+      "type": "object", "additionalProperties": false, "required": ["yes", "maybe", "no", "unanswered"],
+      "properties": {
+        "yes": {"$ref": "#/$defs/count"}, "maybe": {"$ref": "#/$defs/count"},
+        "no": {"$ref": "#/$defs/count"}, "unanswered": {"$ref": "#/$defs/count"}
+      }
+    },
+    "participationSummary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tournamentId", "taskId", "rosterStatus", "targetCount", "answers", "unmappedAnswerGroups", "lastImportedAt", "version"],
+      "properties": {
+        "tournamentId": {"$ref": "#/$defs/id"}, "taskId": {"$ref": "#/$defs/id"},
+        "rosterStatus": {"enum": ["missing", "incomplete", "ready"]},
+        "targetCount": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/count"}]},
+        "answers": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/answers"}]},
+        "unmappedAnswerGroups": {"$ref": "#/$defs/count"},
+        "lastImportedAt": {"$ref": "#/$defs/timestamp"}, "version": {"$ref": "#/$defs/version"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"rosterStatus": {"const": "missing"}}, "required": ["rosterStatus"]},
+          "then": {"properties": {"targetCount": {"type": "null"}, "answers": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"rosterStatus": {"const": "incomplete"}}, "required": ["rosterStatus"]},
+          "then": {"properties": {"answers": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"rosterStatus": {"const": "ready"}}, "required": ["rosterStatus"]},
+          "then": {"properties": {"targetCount": {"$ref": "#/$defs/count"}, "answers": {"$ref": "#/$defs/answers"}, "unmappedAnswerGroups": {"const": 0}}}
+        }
+      ]
+    }
+  }
+}

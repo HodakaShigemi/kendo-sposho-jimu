@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "data": {
+    "user": {"uid": "sample-editor", "displayName": "事務局（サンプル）", "role": "editor"},
+    "tournaments": [
+      {
+        "id": "winter", "name": "冬季交流大会（サンプル）", "date": "2027-12-05", "place": "市民体育館（仮）",
+        "tasks": [
+          {"id": "attendance", "tournamentId": "winter", "name": "参加確認", "state": "返答待ち", "summary": "参加可否の回答があと3名", "next": "未回答の家庭へ確認する", "owner": "事務局", "waiting": "対象の保護者", "due": "2027-11-23", "dependsOn": [], "updated": "2027-11-20T00:00:00.000Z", "version": "sample-attendance-r1", "source": "manual", "editableFields": ["state", "summary", "next", "owner", "waiting", "due"]},
+          {"id": "team", "tournamentId": "winter", "name": "選手・オーダー", "state": "未着手", "summary": "参加確認後に先生へ相談", "next": "参加可能者の一覧を先生へ共有する", "owner": "先生・事務局", "waiting": "", "due": "2027-11-25", "dependsOn": ["attendance"], "updated": "", "version": "sample-team-r1", "source": "manual", "editableFields": ["state", "summary", "next", "owner", "waiting", "due"]},
+          {"id": "equipment", "tournamentId": "winter", "name": "持ち物の準備", "state": "対応中", "summary": "共用備品を確認中", "next": "不足品を確認する", "owner": "備品担当", "waiting": "", "due": "2027-12-02", "dependsOn": [], "updated": "2027-11-20T00:00:00.000Z", "version": "sample-equipment-r1", "source": "manual", "editableFields": ["state", "summary", "next", "owner", "waiting", "due"]},
+          {"id": "judges", "tournamentId": "winter", "name": "先生の確保", "state": "完了", "summary": "審判の先生が決定", "next": "", "owner": "事務局", "waiting": "", "due": "", "dependsOn": [], "updated": "2027-11-20T00:00:00.000Z", "version": "sample-judges-r1", "source": "manual", "editableFields": ["state", "summary", "next", "owner", "waiting", "due"]},
+          {"id": "helpers", "tournamentId": "winter", "name": "保護者の係", "state": "対象外", "summary": "この大会での係は不要", "next": "", "owner": "事務局", "waiting": "", "due": "", "dependsOn": [], "updated": "", "version": "sample-helpers-r1", "source": "manual", "editableFields": ["state", "summary", "next", "owner", "waiting", "due"]}
+        ]
+      },
+      {
+        "id": "newyear", "name": "新春剣道大会（サンプル）", "date": "2028-01-16", "place": "総合体育館（仮）",
+        "tasks": [
+          {"id": "attendance", "tournamentId": "newyear", "name": "参加確認", "state": "未着手", "summary": "対象者と回答期限を決める", "next": "参加確認の案内を用意する", "owner": "事務局", "waiting": "", "due": "", "dependsOn": [], "updated": "", "version": "sample-newyear-r1", "source": "manual", "editableFields": ["state", "summary", "next", "owner", "waiting", "due"]}
+        ]
+      }
+    ]
+  }
+}
