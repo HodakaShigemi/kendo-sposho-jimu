@@ -10,7 +10,7 @@
 - 開発作業は [タスク一覧と運用方法](tasks/README.md) に従い、[タスクのひな型](tasks/TEMPLATE.md) に目的・範囲・完了条件・確認結果を記録します。
 - 構成の比較・推奨案・共通 API の形式は [PWA 設計案](docs/pwa-architecture.md) にまとめています。推奨案の提出と、サービスの採用・課金・移行の実施は区別します。
 - [TASK-002：共通データ・API のスキーマとモック](tasks/TASK-002-shared-contracts.md) は実装済みです。画面や個別業務から使う方法は [共通部分の接続手順](contracts/README.md) を参照してください。クラウドの選択・接続はまだ行っていません。
-- CI の設定は [TASK-006](tasks/TASK-006-automated-checks.md) で用意し、GitHub 上で3環境すべてのテスト合格を確認しました。必須チェックの設定には GitHub のプラン条件が残っています。[自動検証の運用](docs/automated-checks.md) を参照してください。Worktree による並行開発と、自動での次タスク起動は未導入です。
+- CI の設定は [TASK-006](tasks/TASK-006-automated-checks.md) で用意し、GitHub 上で3環境すべてのテスト合格を確認しました。main への統合はPR経由とし、管理者も3つの必須チェックに従います。[自動検証の運用](docs/automated-checks.md) を参照してください。Worktree による並行開発と、自動での次タスク起動は未導入です。
 
 ## PWA の開発方針
 
@@ -52,9 +52,9 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm test
 ```
 
-`origin` は非公開の [HodakaShigemi/kendo-sposho-jimu](https://github.com/HodakaShigemi/kendo-sposho-jimu) です。初回 push の [Checks #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/48059602862) で、3環境とも30件すべて合格しました。PR イベントでの実行はまだ確認していません。
+`origin` は公開の [HodakaShigemi/kendo-sposho-jimu](https://github.com/HodakaShigemi/kendo-sposho-jimu) です。初回 push の [Checks #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/48059602862) で、3環境とも30件すべて合格しました。
 
-CI 失敗時のマージ禁止は未設定です。現在の非公開リポジトリでは、GitHub API から保護機能に GitHub Pro または公開化が必要との応答がありました。プラン条件が解消するまでは、最新コミットの3ジョブ合格を人が確認してから統合します。後続の確認は [自動検証の運用](docs/automated-checks.md) を参照してください。
+`main` はPR経由の更新、3ジョブの合格、最新の main への追随が必須です。管理者の迂回・force push・削除は許可していません。1人で開発できるよう、別の人のレビュー承認は必須にしていません。作業ブランチからPRを作る手順は [自動検証の運用](docs/automated-checks.md) を参照してください。
 
 ## 現在の Apps Script 版：Google 側の初期設定
 
