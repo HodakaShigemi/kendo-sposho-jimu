@@ -13,7 +13,7 @@
 
 ## 実装の前提
 
-- Android・iOS 両対応の PWA を目指す。現在の画面と実保存は `apps-script/`、PWA 向けの共通スキーマは `contracts/`、検証・業務判定・メモリ上のモックは `shared/` に実装済み。Apps Script 版は共通モジュールへ未接続。PWA 本体の画面・配信・認証・実 API は未実装。最新の状況は README と企画メモを確認する。
+- Android・iOS 両対応の PWA を目指す。現在の画面と実保存は `apps-script/`、PWA 向けの共通スキーマは `contracts/`、検証・業務判定・メモリ上のモックは `shared/` に実装済み。Apps Script 版は共通モジュールへ未接続。PWA のモック画面・Manifest・静的キャッシュは `web/` に実装済み。本番の配信・認証・実 API は未実装。最新の状況は README と企画メモを確認する。
 - 採用済みのコンパクトな大会カードを維持する。並行業務の状況、待ちの理由、次の行動を一覧で確認できるようにし、「詳細を確認＋」の専用行を追加しない。
 - 更新者1人・事務局は閲覧という運用を守る。権限はサーバー側でも確認する。保存失敗・通信断・競合を、保存成功として扱わない。
 - オフラインの業務データ利用、通知、ストア配信は、依頼された場合に追加する。PWA 化だけで対応済みと報告しない。
@@ -35,10 +35,10 @@
 
 - 実行コードを変更した場合は、リポジトリのルートで `npm ci --ignore-scripts` により依存を準備し、`npm test`（`node --test tests/*.test.cjs`）を実行する。共通スキーマ・モックの使い方は `contracts/README.md` を参照する。
 - 新しい機能には、その挙動に必要な確認を追加する。文書のみの変更や、実装をなぞるだけのテストは増やさない。
-- PWA のビルド・画面検証の手順を追加した際は、README とタスクの確認方法も更新する。まだ存在しないコマンドを実行済みと報告しない。
+- PWA の変更は `npm run typecheck` と `npm run build`、ビルド後の `npm run test:browser` で確認する。初回のブラウザ導入は README を参照する。画面検証手順を変更した際は README とタスクも更新する。
 - 現在のテストは Google サービスを代替したテストと画面スクリプトの構文確認を含む。Google アカウントでの実認証、実端末の動作、PWA のホーム画面追加を確認した証拠にはしない。
 - 文書や設定を変更した場合は、参照先・コマンド・現状と計画の区別を確認する。コミット前には `git diff --check` を確認する。
-- GitHub Actions の設定は `.github/workflows/checks.yml`、接続と必須チェックの運用は `docs/automated-checks.md` を参照する。CI では `npm ci --ignore-scripts --no-audit --no-fund` と `npm test` を実行する。CI の設定を追加したことと、GitHub 上で実行・合格したことを分けて報告する。
+- GitHub Actions の設定は `.github/workflows/checks.yml`、接続と必須チェックの運用は `docs/automated-checks.md` を参照する。CI では `npm ci --ignore-scripts --no-audit --no-fund`、`npm test`、型検査・ビルドを実行し、22.12.0 のジョブでは Chromium のブラウザテストも実行する。CI の設定を追加したことと、GitHub 上で実行・合格したことを分けて報告する。
 - main は保護済み。更新を送信するときは作業ブランチとPRを使い、最新の main に対する3つの必須チェックがすべて合格してから統合する。管理者も迂回しない。CI ジョブ名を変更する場合は必須チェック名との対応も更新する。
 
 ## データと結果の扱い

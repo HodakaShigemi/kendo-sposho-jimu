@@ -1,13 +1,6 @@
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
-import schema from '../contracts/v1/dashboard.schema.json' with {type: 'json'};
+import {validators} from './schema-validators.mjs';
 import {graphIssues} from './graph.mjs';
 
-const ajv = new Ajv2020({allErrors: true, strict: true, ownProperties: true});
-addFormats(ajv, {mode: 'full'});
-ajv.addSchema(schema);
-const names = ['user', 'task', 'tournament', 'dashboardResponse', 'taskRef', 'patchRequest', 'patchResponse', 'errorResponse', 'participationSummary'];
-const validators = new Map(names.map(name => [name, ajv.getSchema(`${schema.$id}#/$defs/${name}`)]));
 export const TEXT_LIMITS = Object.freeze({summary: 500, next: 500, owner: 100, waiting: 100});
 
 export class ContractValidationError extends Error {

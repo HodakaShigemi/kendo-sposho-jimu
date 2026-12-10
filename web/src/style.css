@@ -1,0 +1,82 @@
+
+  :root { color-scheme:light dark; }
+  body { margin:0 10px; background:light-dark(#f3f5f7,#151c24); }
+  #kendo-compact-overview .kd-feedback { position:fixed; inset:auto 0 max(8px,env(safe-area-inset-bottom)); width:min(430px,calc(100% - 20px)); margin:0 auto; background:var(--kd-panel); z-index:1; }
+  #kendo-compact-overview .kd-feedback:not(:empty) { padding:8px 16px; border:1px solid var(--kd-line); border-radius:12px; }
+  #kendo-compact-overview:has(.kd-feedback:not(:empty)) .kd-stage { padding-bottom:68px; }
+  #kendo-compact-overview .kd-error { color:light-dark(#9c2525,#ffb4ab); }
+  #kendo-compact-overview button:disabled { opacity:.55; }
+  #kendo-compact-overview :is(.kd-summary,.kd-nextline,.kd-waitline,.kd-taskname) { overflow-wrap:anywhere; }
+  #kendo-compact-overview :is(.kd-summary,.kd-nextline,.kd-waitline) { white-space:pre-line; }
+  #kendo-compact-overview { --kd-bg:light-dark(#f3f5f7,#151c24); --kd-panel:light-dark(#ffffff,#202a35); --kd-ink:light-dark(#1d3041,#edf2f8); --kd-sub:light-dark(#526473,#b5c4d2); --kd-line:light-dark(#dce3e9,#3b4b5b); --kd-accent:light-dark(#24465c,#b6d9f0); --kd-onaccent:light-dark(#ffffff,#122b3d); --kd-note:light-dark(#faf0d9,#45391f); --kd-noteink:light-dark(#725012,#f4d591); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; color:var(--kd-ink); }
+  #kendo-compact-overview * { box-sizing:border-box; }
+  #kendo-compact-overview [hidden] { display:none !important; }
+  #kendo-compact-overview .kd-stage { padding:12px 0; }
+  #kendo-compact-overview .kd-app { width:100%; max-width:430px; margin:auto; background:var(--kd-bg); border:1px solid var(--kd-line); border-radius:24px; overflow:hidden; font-size:15px; line-height:1.65; }
+  #kendo-compact-overview .kd-header { padding:14px 16px 10px; background:var(--kd-panel); border-bottom:1px solid var(--kd-line); }
+  #kendo-compact-overview p, #kendo-compact-overview h2, #kendo-compact-overview h3 { margin:0; }
+  #kendo-compact-overview .kd-eyebrow { color:var(--kd-sub); font-size:12px; letter-spacing:.03em; }
+  #kendo-compact-overview h2 { font-size:22px; font-weight:600; line-height:1.4; margin:3px 0 6px; }
+  #kendo-compact-overview h3 { font-size:16px; font-weight:600; }
+  #kendo-compact-overview .kd-row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  #kendo-compact-overview .kd-meta { color:var(--kd-sub); font-size:13px; }
+  #kendo-compact-overview button { font:inherit; color:inherit; background:var(--kd-panel); border:1px solid var(--kd-line); border-radius:10px; padding:10px 13px; min-height:44px; text-align:left; }
+  #kendo-compact-overview button:focus-visible, #kendo-compact-overview summary:focus-visible { outline:3px solid var(--kd-accent); outline-offset:3px; }
+  #kendo-compact-overview .kd-primary { background:var(--kd-accent); color:var(--kd-onaccent); border-color:var(--kd-accent); text-align:center; }
+  #kendo-compact-overview .kd-textbutton { border:0; padding:4px 0; background:transparent; color:var(--kd-accent); }
+  #kendo-compact-overview .kd-content { padding:12px; display:grid; gap:12px; }
+  #kendo-compact-overview .kd-section { display:grid; gap:12px; }
+  #kendo-compact-overview .kd-tournament { display:block; width:100%; background:var(--kd-panel); border:1px solid var(--kd-line); border-radius:14px; overflow:hidden; }
+  #kendo-compact-overview .kd-tournament-header { padding:6px 12px 10px; border-bottom:1px solid var(--kd-line); display:grid; gap:3px; }
+  #kendo-compact-overview .kd-tournament-header h3 { font-size:18px; }
+  #kendo-compact-overview .kd-tournament-header .kd-textbutton { font-size:17px; font-weight:600; }
+  #kendo-compact-overview .kd-date { font-size:12px; color:var(--kd-sub); white-space:nowrap; }
+  #kendo-compact-overview .kd-overview-count { display:flex; gap:6px 14px; flex-wrap:wrap; color:var(--kd-sub); font-size:12px; }
+  #kendo-compact-overview .kd-overview-count strong { color:var(--kd-ink); font-weight:600; }
+  #kendo-compact-overview .kd-task.kd-cardtask { border:0; border-radius:0; border-bottom:1px solid var(--kd-line); }
+  #kendo-compact-overview .kd-task.kd-cardtask:last-child { border-bottom:0; }
+  #kendo-compact-overview .kd-cardtask summary { padding:10px 12px; }
+  #kendo-compact-overview .kd-cardtask .kd-summary { font-size:13px; margin-top:3px; }
+  #kendo-compact-overview .kd-cardtask .kd-nextline { font-size:14px; margin-top:3px; }
+  #kendo-compact-overview .kd-taskheading { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:7px; }
+  #kendo-compact-overview .kd-taskname { display:flex; gap:5px; align-items:center; min-width:0; }
+  #kendo-compact-overview .kd-disclosure { display:inline-block; color:var(--kd-sub); transform:rotate(0deg); }
+  #kendo-compact-overview .kd-task[open] .kd-disclosure { transform:rotate(90deg); }
+  #kendo-compact-overview .kd-due { font-size:12px; color:var(--kd-sub); white-space:nowrap; }
+  #kendo-compact-overview .kd-waitline { font-size:13px; margin-top:3px; color:var(--kd-noteink); }
+  #kendo-compact-overview .kd-completed summary { padding-top:8px; padding-bottom:8px; }
+  #kendo-compact-overview .kd-status { font-size:12px; color:var(--kd-sub); white-space:nowrap; }
+  #kendo-compact-overview .kd-status-ready { color:var(--kd-accent); }
+  #kendo-compact-overview .kd-count { color:var(--kd-accent); font-weight:500; }
+  #kendo-compact-overview .kd-flag { display:inline-block; border-radius:5px; padding:2px 7px; color:var(--kd-noteink); background:var(--kd-note); font-size:12px; }
+  #kendo-compact-overview .kd-task { background:var(--kd-panel); border:1px solid var(--kd-line); border-radius:12px; }
+  #kendo-compact-overview .kd-task summary { padding:10px 12px; list-style:none; min-height:44px; }
+  #kendo-compact-overview .kd-task summary::-webkit-details-marker { display:none; }
+  #kendo-compact-overview .kd-taskname { font-weight:600; }
+  #kendo-compact-overview .kd-task .kd-summary { margin-top:3px; }
+  #kendo-compact-overview .kd-nextline { margin-top:3px; font-size:14px; }
+  #kendo-compact-overview .kd-details { padding:0 15px 16px; border-top:1px solid var(--kd-line); }
+  #kendo-compact-overview dl { display:grid; grid-template-columns:5em minmax(0,1fr); gap:7px 10px; margin:14px 0; font-size:14px; }
+  #kendo-compact-overview dt { color:var(--kd-sub); }
+  #kendo-compact-overview dd { margin:0; overflow-wrap:anywhere; }
+  #kendo-compact-overview .kd-editor { display:grid; gap:12px; margin-top:14px; }
+  #kendo-compact-overview label { display:grid; gap:4px; font-size:14px; }
+  #kendo-compact-overview input, #kendo-compact-overview textarea, #kendo-compact-overview select { width:100%; min-width:0; font:inherit; font-size:16px; padding:10px; color:var(--kd-ink); border:1px solid var(--kd-line); border-radius:8px; background:var(--kd-panel); }
+  #kendo-compact-overview textarea { resize:vertical; min-height:80px; }
+  #kendo-compact-overview .kd-editor-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  #kendo-compact-overview .kd-live { padding:0 16px; color:var(--kd-sub); font-size:13px; }
+  @media(max-width:360px) { #kendo-compact-overview .kd-header { padding:12px 14px 8px; } #kendo-compact-overview .kd-content { padding:10px; } #kendo-compact-overview .kd-taskheading { gap:5px; } }
+
+body { font-family: -apple-system, BlinkMacSystemFont, "Yu Gothic", sans-serif; }
+#kendo-compact-overview .kd-demo { padding: 7px 16px; border-bottom: 1px solid var(--kd-line); background: var(--kd-note); font-size: 12px; }
+#kendo-compact-overview .kd-demo summary { cursor: pointer; min-height: 28px; }
+#kendo-compact-overview .kd-demo label { margin: 8px 0; }
+#kendo-compact-overview .kd-notice { padding: 8px 16px; background: var(--kd-note); color: var(--kd-noteink); font-size: 13px; }
+#kendo-compact-overview .kd-latest { padding: 10px; border: 1px solid var(--kd-line); border-radius: 8px; overflow-wrap: anywhere; white-space: pre-line; }
+#kendo-compact-overview .kd-editor fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
+#kendo-compact-overview :is(input, textarea, select):focus-visible { outline: 3px solid var(--kd-accent); outline-offset: 2px; }
+@media (max-width: 460px) {
+ body { margin: 0; }
+ #kendo-compact-overview .kd-stage { padding-top: 0; }
+ #kendo-compact-overview .kd-app { border: 0; border-radius: 0; max-width: 100%; }
+}
