@@ -1,0 +1,81 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Public HTTPS preview for the fictional tournament dashboard. Private S3 origin.",
+  "Resources": {
+    "PreviewBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "OwnershipControls": {"Rules": [{"ObjectOwnership": "BucketOwnerEnforced"}]},
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        }
+      }
+    },
+    "PreviewOriginAccess": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": {"Ref": "AWS::StackName"},
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      }
+    },
+    "PreviewDistribution": {
+      "Type": "AWS::CloudFront::Distribution",
+      "Properties": {
+        "DistributionConfig": {
+          "Enabled": true,
+          "Comment": "Tournament dashboard sample",
+          "DefaultRootObject": "index.html",
+          "HttpVersion": "http2and3",
+          "IPV6Enabled": true,
+          "PriceClass": "PriceClass_100",
+          "Origins": [{
+            "Id": "private-preview-bucket",
+            "DomainName": {"Fn::GetAtt": ["PreviewBucket", "RegionalDomainName"]},
+            "OriginAccessControlId": {"Fn::GetAtt": ["PreviewOriginAccess", "Id"]},
+            "S3OriginConfig": {"OriginAccessIdentity": ""}
+          }],
+          "DefaultCacheBehavior": {
+            "TargetOriginId": "private-preview-bucket",
+            "ViewerProtocolPolicy": "redirect-to-https",
+            "AllowedMethods": ["GET", "HEAD"],
+            "Compress": true,
+            "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+          },
+          "ViewerCertificate": {"CloudFrontDefaultCertificate": true}
+        }
+      }
+    },
+    "PreviewBucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {"Ref": "PreviewBucket"},
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [{
+            "Sid": "ReadOnlyFromPreviewDistribution",
+            "Effect": "Allow",
+            "Principal": {"Service": "cloudfront.amazonaws.com"},
+            "Action": "s3:GetObject",
+            "Resource": {"Fn::Sub": "${PreviewBucket.Arn}/*"},
+            "Condition": {
+              "StringEquals": {
+                "AWS:SourceArn": {"Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${PreviewDistribution}"}
+              }
+            }
+          }]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "PreviewBucket": {"Value": {"Ref": "PreviewBucket"}},
+    "PreviewUrl": {"Value": {"Fn::Sub": "https://${PreviewDistribution.DomainName}/"}}
+  }
+}
