@@ -30,7 +30,7 @@ function loadDashboard() {
 
 function saveTask(input) {
   return respond_(() => {
-    const { sheetId } = authorize_(true);
+    const { sheetId } = authorize_();
     const values = validateUpdate_(input);
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(5000)) throw new UserError_('保存処理が混み合っています。もう一度お試しください。');
@@ -76,21 +76,23 @@ function respond_(action) {
   }
 }
 
-function authorize_(requireEdit = false) {
+function requireTeamAccount_() {
   const properties = PropertiesService.getScriptProperties();
   const normalize = value => (value || '').trim().toLowerCase();
-  const email = normalize(Session.getActiveUser().getEmail());
-  const effectiveEmail = normalize(Session.getEffectiveUser().getEmail());
-  const editor = normalize(properties.getProperty('EDITOR_EMAIL'));
-  const viewers = (properties.getProperty('VIEWER_EMAILS') || '').split(',').map(normalize);
-  const canEdit = Boolean(email && email === editor);
-  if (!email || email !== effectiveEmail || !(canEdit || (!requireEdit && viewers.includes(email)))) {
-    throw new UserError_(requireEdit ? '更新権限がありません。' : '閲覧を許可された Google アカウントで開いてください。');
+  const expected = normalize(properties.getProperty('TEAM_EMAIL'));
+  const active = normalize(Session.getActiveUser().getEmail());
+  const effective = normalize(Session.getEffectiveUser().getEmail());
+  if (!expected || active !== expected || effective !== expected) {
+    throw new UserError_('団専用の Google アカウントで開いてください。');
   }
+  return properties;
+}
 
+function authorize_() {
+  const properties = requireTeamAccount_();
   const sheetId = (properties.getProperty('SPREADSHEET_ID') || '').trim();
   if (!sheetId) throw new UserError_('保存先が設定されていません。管理者にご連絡ください。');
-  return { canEdit, sheetId };
+  return { canEdit: true, sheetId };
 }
 
 function readRows_(spreadsheet, name, columns) {

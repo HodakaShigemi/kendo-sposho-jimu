@@ -90,7 +90,10 @@ test('mock returns independent copies and derives editing metadata from the curr
   first.body.data.tournaments[0].tasks[0].summary = '外部から変更';
   assert.notEqual((await mock.loadDashboard()).body.data.tournaments[0].tasks[0].summary, '外部から変更');
   mock.setSession({user: {uid: 'sample-viewer', displayName: '閲覧用', role: 'viewer'}});
-  assert.ok((await mock.loadDashboard()).body.data.tournaments.every(t => t.tasks.every(task => task.editableFields.length === 0)));
+  await expectError(await mock.loadDashboard(), 403, 'FORBIDDEN');
+  mock.setSession({user: {uid: 'other', displayName: '', role: 'editor'}});
+  await expectError(await mock.loadDashboard(), 403, 'FORBIDDEN');
+  await expectError(await mock.updateTask(ref, fixture('patch.valid.json')), 403, 'FORBIDDEN');
 });
 
 test('successful patch changes only the target and returns a new opaque version and server timestamp', async () => {

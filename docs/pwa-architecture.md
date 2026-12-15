@@ -6,7 +6,11 @@ TASK-001 の成果物に、その後の共通実装と CI の進捗を反映し�
 
 現行の Apps Script 版は維持する。TASK-001 では設計のみを行い、TASK-002 で共通スキーマ・業務判定・モックを実装、TASK-006 で CI と main の保護を整えた。コードリポジトリは公開。PWA 用の外部プロジェクト、アプリの既存データ・利用権限は変更していない。
 
-## 推奨案
+## 現在の検証方針
+
+事務局が団専用 Google アカウントを共用するため、案 A を優先する。AWS 上の PWA と Apps Script API の接続は [TASK-011 の手順](gas-probe.md) で検証する。TASK-012 で取得・保存とも同じアカウント照合に変更した。以降の Firebase、個人ごとの editor / viewer、移行手順は当初の比較案として参照する。
+
+## 当初の推奨案（TASK-001）
 
 画面は **Vite + TypeScript（既存 HTML/CSS を活かす構成）を採用済み**。配信・認証・保存は **Firebase Hosting + Firebase Authentication の Google ログイン + HTTPS API（Cloud Functions 第2世代）+ Cloud Firestore** を推奨する。
 
@@ -30,7 +34,7 @@ Apps Script API の制約は [公式の実行要件](https://developers.google.c
 
 データの配置地域、実際の利用者、Google ログイン用のドメイン設定は、採用後の設定タスクで確認する。この文書にはアカウントの実値を記載しない。
 
-## 役割とつながり
+## 役割とつながり（案 B）
 
 ```mermaid
 flowchart TD

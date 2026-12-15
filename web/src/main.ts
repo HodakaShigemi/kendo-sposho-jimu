@@ -12,7 +12,6 @@ const root = element('#kendo-compact-overview');
 const content = element('[data-content]');
 const live = element('[data-live]');
 const soundButton = element<HTMLButtonElement>('[data-action="sound"]');
-const roleSelect = element<HTMLSelectElement>('[data-demo-role]');
 const scenarioSelect = element<HTMLSelectElement>('[data-demo-scenario]');
 const entities: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 const esc = (value: string) => value.replace(/[&<>"']/g, char => entities[char]);
@@ -119,7 +118,7 @@ async function load() {
     if (!result.body.ok) throw new Error(result.body.error.message);
     if (!validateContract('dashboardResponse', result.body).valid) throw new Error('受信した情報を確認できませんでした。');
     tournaments = result.body.data.tournaments; viewer = result.body.data.user.role === 'viewer';
-    element('[data-role]').textContent = viewer ? '閲覧（サンプル）' : '閲覧・更新（サンプル）';
+    element('[data-role]').textContent = '事務局（サンプル）';
     soundButton.hidden = viewer;
     render();
   } catch (error) {
@@ -219,10 +218,6 @@ root.addEventListener('click', event => {
   }
 });
 root.addEventListener('submit', event => {event.preventDefault(); void save();});
-roleSelect.addEventListener('change', () => {
-  if (saving || loading || !canLeave()) {roleSelect.value = viewer ? 'viewer' : 'editor'; return;}
-  editor = null; demo.setRole(roleSelect.value === 'viewer' ? 'viewer' : 'editor'); announce(''); void load();
-});
 function updateNetwork() {element('[data-network]').hidden = navigator.onLine;}
 window.addEventListener('online', updateNetwork);
 window.addEventListener('offline', updateNetwork);

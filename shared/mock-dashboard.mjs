@@ -21,6 +21,7 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
   assertContract('dashboardResponse', {ok: true, data: {user: fixture.data.user, tournaments}});
   if (typeof now !== 'function' || typeof allowed !== 'boolean') throw new TypeError('Invalid mock options');
   const records = clone(tournaments);
+  const teamUid = user?.uid ?? fixture.data.user.uid;
   let session;
   let sequence = 0;
   const versions = new Set(records.flatMap(tournament => tournament.tasks.map(task => task.version)));
@@ -38,7 +39,11 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
     session = {user: clone(nextUser), allowed: nextAllowed};
   }
   setSession({user, allowed});
-  const authorize = edit => !session.user ? 'UNAUTHENTICATED' : !session.allowed || edit && session.user.role !== 'editor' ? 'FORBIDDEN' : null;
+  function authorize() {
+    if (!session.user) return 'UNAUTHENTICATED';
+    if (!session.allowed || session.user.uid !== teamUid || session.user.role !== 'editor') return 'FORBIDDEN';
+    return null;
+  }
   const forClient = task => ({...clone(task), editableFields: getEditableFields(task.source, session.user.role)});
   function takeFailure(operation) {
     const index = pendingFailures.findIndex(item => item.operation === operation);
@@ -49,7 +54,7 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
     pendingFailures.push({operation, afterCommit});
   }
   async function loadDashboard() {
-    const denied = authorize(false);
+    const denied = authorize();
     if (denied) return error(denied);
     if (takeFailure('loadDashboard')) return error('TEMPORARILY_UNAVAILABLE');
     const body = {ok: true, data: {user: clone(session.user), tournaments: records.map(tournament => ({...clone(tournament), tasks: tournament.tasks.map(forClient)}))}};
@@ -57,7 +62,7 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
     return result(200, body);
   }
   async function updateTask(reference, request) {
-    const denied = authorize(true);
+    const denied = authorize();
     if (denied) return error(denied);
     if (!validateContract('taskRef', reference).valid || !validateContract('patchRequest', request).valid) return error('VALIDATION_ERROR');
     const tournament = records.find(item => item.id === reference.tournamentId);
@@ -89,7 +94,7 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
   }
   // Only explicitly connected tasks accept imports. Never guess from a name or ID.
   function participationRequest(ref, action) {
-    const denied = authorize(true);
+    const denied = authorize();
     if (denied) return error(denied);
     if (!validateContract('taskRef', ref).valid) return error('VALIDATION_ERROR');
     const tournament = records.find(item => item.id === ref.tournamentId);

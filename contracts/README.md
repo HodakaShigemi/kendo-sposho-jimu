@@ -98,7 +98,7 @@ console.log(saved.status, saved.body);
 両メソッドは Promise を返す。結果は `{status, headers, body}` で、成功・失敗とも `Cache-Control: no-store` を付ける。実際の HTTP 通信はしない。
 
 - `createDashboardMock({tournaments, user, allowed, now})`：省略時はサンプルの更新者・大会、許可済み、現在の UTC 日時を使う。入力と応答は複製し、呼び出し元の変更で内部データが変わらないようにする。
-- `setSession({user, allowed})`：試験用。`user: null` は401、`allowed: false` は403、閲覧者の更新は403を返す。役割指定を本物の認証として使わない。
+- `setSession({user, allowed})`：試験用。`user: null` は401、`allowed: false` は403、初期設定の団 UID と異なるユーザーや旧 viewer は取得・更新とも403を返す。v1 の viewer 型は互換性のため保持する。役割指定を本物の認証として使わない。
 - `failNext('loadDashboard')` / `failNext('updateTask')`：次の許可済み読み込み・有効な更新要求を503にする。保存前の失敗は内部データを変更しない。
 - `failNext('updateTask', {afterCommit: true})`：保存できたのに応答を受け取れない状況を503で再現する。再取得してから同じ差分を再送すると、差分なしを確認できる。
 - 不正入力400、対象なし404、異なる変更の古い版409。サーバー時計の不正などは内部情報を含めず500を返す。
@@ -111,7 +111,7 @@ console.log(saved.status, saved.body);
 
 別チャット「大会参加確認の実装（調整さんCSV連携）」の `outputs/participation/core.js` から CSV 解析、照合候補、対応づけ検証、回答の展開を [chouseisan.mjs](../shared/chouseisan.mjs) へ移植した。試作の localStorage と氏名を含む概要出力は使わない。仮名の実行例は [テスト](../tests/participation.test.cjs) を参照。単独実行は `node --test tests/participation.test.cjs`。
 
-`createDashboardMock({tournaments}).participation` は [ParticipationService](../shared/index.d.mts) を実装する。対象業務に `source: 'participation'`、編集可能項目に担当・期限を指定する。通常のデモは手入力のまま。モックの呼び出しは更新者に限定している。
+`createDashboardMock({tournaments}).participation` は [ParticipationService](../shared/index.d.mts) を実装する。対象業務に `source: 'participation'`、編集可能項目に担当・期限を指定する。通常のデモは手入力のまま。モックの呼び出しは団アカウントに限定している。
 
 - `preview(ref, input)` は CSV 文字列、0始まりの日程番号、団員の ID と名前の配列、回答欄ごとの対応づけを受け取る。兄弟は複数 ID、対象外は空の ID 配列と `ignore: true` を渡す。照合候補は人が確認する。プレビューは `lastImportedAt` が空で、既存データを更新しない。
 - `confirm(ref, {...input, version: summary.version})` は同じ入力を再検証・再集計し、担当・期限を保持して概要と結果をメモリ上で更新する。入力を変更したら再度プレビューする。版が古く変更が異なる場合は409。同じ確定内容の再送は変更なし。確定前後の失敗は `failNext('confirmParticipation', {afterCommit: false})` または `true` で再現できる。

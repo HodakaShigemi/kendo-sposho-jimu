@@ -4,12 +4,13 @@ const { readFileSync } = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
-const code = ['Code.gs', 'Setup.gs']
+const code = ['Code.gs', 'Setup.gs', 'Probe.gs']
   .map(name => readFileSync('apps-script/' + name, 'utf8')).join('\n');
 
 function createDashboard() {
   const properties = new Map([
-    ['EDITOR_EMAIL', 'Editor@example.com'],
+    ['TEAM_EMAIL', 'Editor@example.com'],
+    ['EDITOR_EMAIL', 'legacy@example.com'],
     ['VIEWER_EMAILS', ' viewer@example.com , another@example.com '],
     ['SPREADSHEET_ID', 'test-sheet'],
   ]);
@@ -20,6 +21,7 @@ function createDashboard() {
   let locked = false;
   let writeError = false;
   let reads = 0;
+  const probe = {marker: 'GAS-PROBE-V1', revision: 0, formula: ''};
 
   function getSheet(name) {
     const table = tables.get(name);
@@ -60,8 +62,30 @@ function createDashboard() {
     PropertiesService: { getScriptProperties: () => ({ getProperty: key => properties.get(key) }) },
     SpreadsheetApp: {
       openById(id) {
-        assert.equal(id, 'test-sheet');
         reads++;
+        if (id === 'probe-sheet') return {
+          getSheetByName(name) {
+            assert.equal(name, '接続確認');
+            return {
+              getRange(row, column, height, width) {
+                assert.equal(row, 1);
+                assert.equal(height, 1);
+                if (column === 1 && width === 2) return {
+                  getValues: () => [[probe.marker, probe.revision]],
+                  getFormulas: () => [['', probe.formula]],
+                };
+                assert.equal(column, 2);
+                assert.equal(width, 1);
+                return {setValues([[value]]) {
+                  assert.equal(locked, true);
+                  if (writeError) throw Error('write failed');
+                  probe.revision = value;
+                }};
+              },
+            };
+          },
+        };
+        assert.equal(id, 'test-sheet');
         return {
           getSheetByName: getSheet,
           getSpreadsheetTimeZone: () => 'Asia/Tokyo',
@@ -111,7 +135,7 @@ function createDashboard() {
   vm.runInContext(code, context);
   context.initializeDemoDashboard_();
   return {
-    context, tables, requests,
+    context, tables, requests, properties, probe,
     setUser: (value, effective) => { email = value; runAs = effective; },
     setWriteError: value => { writeError = value; },
     getReads: () => reads,
@@ -119,11 +143,14 @@ function createDashboard() {
 }
 
 test('checks the Google identity and role before accessing the spreadsheet', () => {
-  const { context, setUser, getReads } = createDashboard();
+  const { context, setUser, getReads, properties } = createDashboard();
   const reads = getReads();
   for (const [active, effective] of [
     ['', 'editor@example.com'],
     ['unlisted@example.com'],
+    ['viewer@example.com'],
+    ['legacy@example.com'],
+    ['editor@example.com', 'unlisted@example.com'],
     ['viewer@example.com', 'editor@example.com'],
   ]) {
     setUser(active, effective);
@@ -132,14 +159,12 @@ test('checks the Google identity and role before accessing the spreadsheet', () 
   }
   assert.equal(getReads(), reads);
 
-  setUser('viewer@example.com');
-  const result = context.loadDashboard();
-  assert.equal(result.ok, true);
-  assert.equal(result.canEdit, false);
-  assert.equal(result.tournaments.length, 2);
-  const [task] = result.tournaments[0].tasks;
-  assert.equal(context.saveTask({ ...task, state: '完了' }).message, '更新権限がありません。');
-
+  setUser('editor@example.com');
+  properties.delete('TEAM_EMAIL');
+  assert.equal(context.loadDashboard().ok, false);
+  assert.equal(context.saveTask({}).ok, false);
+  assert.equal(getReads(), reads);
+  properties.set('TEAM_EMAIL', ' editor@example.com ');
   setUser('EDITOR@EXAMPLE.COM');
   assert.equal(context.loadDashboard().canEdit, true);
 });
@@ -215,4 +240,36 @@ test('client script parses and deployment requires a signed-in user', () => {
   assert.doesNotThrow(() => new vm.Script(html.match(/<script>([\s\S]+)<\/script>/)[1]));
   const manifest = JSON.parse(readFileSync('apps-script/appsscript.json', 'utf8'));
   assert.deepEqual(manifest.webapp, { executeAs: 'USER_ACCESSING', access: 'ANYONE' });
+});
+
+test('probe rejects unauthorized identities and the production sheet before opening anything', () => {
+  const {context, properties, setUser, getReads} = createDashboard();
+  const before = getReads();
+  const read = () => context.checkConnection({action: 'read'});
+  assert.equal(read().ok, false);
+  properties.set('PROBE_SPREADSHEET_ID', 'test-sheet');
+  assert.equal(read().ok, false);
+  properties.set('PROBE_SPREADSHEET_ID', 'probe-sheet');
+  setUser('viewer@example.com');
+  assert.equal(read().ok, false);
+  assert.equal(context.checkConnection({action: 'write', revision: 0}).ok, false);
+  assert.equal(getReads(), before);
+});
+
+test('probe only increments the marked counter and detects competing updates and failures', () => {
+  const {context, properties, probe, setWriteError} = createDashboard();
+  properties.set('PROBE_SPREADSHEET_ID', 'probe-sheet');
+  const write = revision => context.checkConnection({action: 'write', revision});
+  probe.marker = 'wrong';
+  assert.equal(write(0).ok, false);
+  probe.marker = 'GAS-PROBE-V1';
+  probe.formula = '=0';
+  assert.equal(write(0).ok, false);
+  probe.formula = '';
+  setWriteError(true);
+  assert.equal(write(0).ok, false);
+  setWriteError(false);
+  assert.equal(write(0).revision, 1);
+  assert.equal(write(0).ok, false);
+  assert.equal(context.checkConnection({action: 'read'}).revision, 1);
 });

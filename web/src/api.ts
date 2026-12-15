@@ -12,7 +12,6 @@ export const api: DashboardApi = {
   async updateTask(reference, request) {await connected(); return mock.updateTask(reference, request);},
 };
 export const demo = {
-  setRole(role: 'editor' | 'viewer') {mock.setSession({user: {uid: `sample-${role}`, displayName: '事務局（サンプル）', role}});},
   failLoad() {mock.failNext('loadDashboard');},
   async prepareSave(scenario: string, ref: TaskRef, request: PatchRequest) {
     if (scenario === 'failure') mock.failNext('updateTask');

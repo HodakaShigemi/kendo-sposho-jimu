@@ -16,6 +16,8 @@
 | TASK-008 | README・エージェント向け文書の点検と更新 | [TASK-008-documentation-refresh.md](TASK-008-documentation-refresh.md) |
 | TASK-009 | 匿名化した PWA モックの AWS プレビュー | [TASK-009-aws-mock-preview.md](TASK-009-aws-mock-preview.md) |
 | TASK-010 | 参加確認の集計と取り込みモック | [TASK-010-participation-summary.md](TASK-010-participation-summary.md) |
+| TASK-011 | Apps Script API 接続検証 | [TASK-011-gas-probe.md](TASK-011-gas-probe.md) |
+| TASK-012 | 団専用アカウントの読み書き権限 | [TASK-012-shared-account.md](TASK-012-shared-account.md) |
 
 構成案と、各タスクを並行して進められる条件は [PWA 設計案](../docs/pwa-architecture.md) を参照する。
 
