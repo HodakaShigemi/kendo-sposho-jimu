@@ -19,9 +19,23 @@ export interface DashboardApi {
   loadDashboard(): Promise<ApiResult<DashboardData>>;
   updateTask(reference: TaskRef, request: PatchRequest): Promise<ApiResult<PatchData>>;
 }
+export interface ParticipationInput {
+  csv: string;
+  dateIndex: number;
+  roster: {id: string; name: string}[];
+  mapping: {ids: string[]; ignore?: boolean}[];
+}
+export interface ParticipationService {
+  preview(ref: TaskRef, input: ParticipationInput): Promise<ApiResult<{summary: ParticipationSummary}>>;
+  confirm(ref: TaskRef, input: ParticipationInput & {version: string}): Promise<ApiResult<{
+    summary: ParticipationSummary; task: Task; changed: boolean;
+  }>>;
+  get(ref: TaskRef): Promise<ApiResult<{summary: ParticipationSummary | null; task: Task}>>;
+}
 export interface DashboardMock extends DashboardApi {
+  participation: ParticipationService;
   setSession(session: {user: User | null; allowed?: boolean}): void;
-  failNext(operation: 'loadDashboard' | 'updateTask', options?: {afterCommit?: boolean}): void;
+  failNext(operation: 'loadDashboard' | 'updateTask' | 'confirmParticipation', options?: {afterCommit?: boolean}): void;
 }
 export function createDashboardMock(options?: {tournaments?: Tournament[]; user?: User; allowed?: boolean; now?: () => string}): DashboardMock;
 export type PhaseKind = 'ready' | 'reply' | 'blocked' | 'done';

@@ -1,6 +1,7 @@
 import fixture from '../contracts/fixtures/dashboard.valid.json' with {type: 'json'};
 import {assertContract, validateContract} from './validation.mjs';
 import {getEditableFields} from './domain.mjs';
+import {prepareParticipation, participationFields} from './participation.mjs';
 
 const failures = Object.freeze({
   VALIDATION_ERROR: [400, '入力内容を確認してください。'],
@@ -24,6 +25,13 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
   let sequence = 0;
   const versions = new Set(records.flatMap(tournament => tournament.tasks.map(task => task.version)));
   const pendingFailures = [];
+  const imports = new Map();
+  function newVersion() {
+    let version;
+    do {version = `mock-${++sequence}`;} while (versions.has(version));
+    versions.add(version);
+    return version;
+  }
   function setSession({user: nextUser, allowed: nextAllowed = true}) {
     if (nextUser !== null) assertContract('user', nextUser);
     if (typeof nextAllowed !== 'boolean') throw new TypeError('Invalid mock session');
@@ -37,7 +45,7 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
     return index < 0 ? null : pendingFailures.splice(index, 1)[0];
   }
   function failNext(operation, {afterCommit = false} = {}) {
-    if (!['loadDashboard', 'updateTask'].includes(operation) || typeof afterCommit !== 'boolean' || operation === 'loadDashboard' && afterCommit) throw new TypeError('Invalid mock failure');
+    if (!['loadDashboard', 'updateTask', 'confirmParticipation'].includes(operation) || typeof afterCommit !== 'boolean' || operation === 'loadDashboard' && afterCommit) throw new TypeError('Invalid mock failure');
     pendingFailures.push({operation, afterCommit});
   }
   async function loadDashboard() {
@@ -71,8 +79,7 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
         candidate.updated = now();
         assertContract('task', candidate);
       } catch {return error('INTERNAL_ERROR');}
-      do {candidate.version = `mock-${++sequence}`;} while (versions.has(candidate.version));
-      versions.add(candidate.version);
+      candidate.version = newVersion();
       tournament.tasks[index] = clone(candidate);
     }
     if (failure?.afterCommit) return error('TEMPORARILY_UNAVAILABLE');
@@ -80,5 +87,65 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
     assertContract('patchResponse', body);
     return result(200, body);
   }
-  return {loadDashboard, updateTask, setSession, failNext};
+  // Only explicitly connected tasks accept imports. Never guess from a name or ID.
+  function participationRequest(ref, action) {
+    const denied = authorize(true);
+    if (denied) return error(denied);
+    if (!validateContract('taskRef', ref).valid) return error('VALIDATION_ERROR');
+    const tournament = records.find(item => item.id === ref.tournamentId);
+    const task = tournament?.tasks.find(item => item.id === ref.taskId);
+    if (!task || task.source !== 'participation') return error('NOT_FOUND');
+    return action(task, JSON.stringify([ref.tournamentId, ref.taskId]));
+  }
+
+  async function getParticipation(ref) {
+    return participationRequest(ref, (task, key) => {
+      const saved = imports.get(key);
+      const summary = saved ? {...saved.summary, version: task.version} : null;
+      return result(200, {ok: true, data: {summary, task: forClient(task)}});
+    });
+  }
+
+  async function importParticipation(ref, request, confirm) {
+    return participationRequest(ref, (task, key) => {
+      let prepared;
+      try {
+        prepared = prepareParticipation(task, request);
+      } catch {
+        return error('VALIDATION_ERROR');
+      }
+      const {summary, detail} = prepared;
+      if (!confirm) return result(200, {ok: true, data: {summary}});
+      if (!detail || typeof request.version !== 'string' || !request.version.trim()) return error('VALIDATION_ERROR');
+
+      // Compare actual member answers, not just counts. Retries after a lost
+      // response must not advance the clock or overwrite a later import.
+      const previous = imports.get(key);
+      if (previous && JSON.stringify(previous.detail) === JSON.stringify(detail)) {
+        return result(200, {ok: true, data: {
+          summary: {...previous.summary, version: task.version}, task: forClient(task), changed: false,
+        }});
+      }
+      if (request.version !== task.version) return error('VERSION_CONFLICT');
+      const failure = takeFailure('confirmParticipation');
+      if (failure && !failure.afterCommit) return error('TEMPORARILY_UNAVAILABLE');
+      let candidate;
+      try {
+        summary.lastImportedAt = now();
+        candidate = {...task, ...participationFields(summary), updated: summary.lastImportedAt};
+        assertContract('task', candidate);
+      } catch {return error('INTERNAL_ERROR');}
+      candidate.version = summary.version = newVersion();
+      Object.assign(task, candidate);
+      imports.set(key, {summary, detail});
+      if (failure) return error('TEMPORARILY_UNAVAILABLE');
+      return result(200, {ok: true, data: {summary, task: forClient(task), changed: true}});
+    });
+  }
+  const participation = {
+    preview: (ref, request) => importParticipation(ref, request, false),
+    confirm: (ref, request) => importParticipation(ref, request, true),
+    get: getParticipation,
+  };
+  return {loadDashboard, updateTask, setSession, failNext, participation};
 }

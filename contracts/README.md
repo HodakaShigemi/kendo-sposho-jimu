@@ -74,7 +74,7 @@ HTTP ステータスとエラーコードの対応は [設計案](../docs/pwa-ar
 - △は回答済み人数に含め、出欠未確定人数としても区別する。
 - `canComplete` は、対象者が1人以上・確定取り込み済み・未対応/未回答/△なし、という共通の必要条件だけを示す。業務を自動で完了にせず、個別機能で追加する完了条件や選手選抜の完了を代替しない。
 
-名簿なしは `targetCount`・`answers` を `null`、不完全なら `answers` を `null`、照合済みなら `unmappedAnswerGroups: 0` とする。CSV の欄数から団員数を作らない。CSV 解析・名簿照合・概要生成・確定保存は未実装。
+名簿なしは `targetCount`・`answers` を `null`、不完全なら `answers` を `null`、照合済みなら `unmappedAnswerGroups: 0` とする。CSV の欄数から団員数を作らない。TASK-010 で CSV 解析・照合・集計をモックに接続した。実保存は TASK-004 / 005 で扱う。
 
 ## モックで読み込み・保存を試す
 
@@ -106,6 +106,16 @@ console.log(saved.status, saved.body);
 更新は指定された文字列の前後空白を除き、省略項目を保持する。差分がない再送は古い版でも成功し、版・日時を更新しない。異なる変更は現在の版に一致する場合だけ保存し、新しい不透明な版を返す。参加確認の生成項目は、この概要更新から変更できない。画面のお礼表示は `changed && stateChanged` の成功時だけ行う。
 
 モックはプロセス内メモリだけを使い、インスタンスの再作成で初期化する。同じインスタンス内の更新を同期的に判定しており、実データベースのトランザクションや複数プロセスの同時実行を検証するものではない。実 API は本物の認証・許可利用者・編集者1人の設定を検証し、同じ契約を満たす保存処理を実装する。
+
+## 参加確認をモックで試す
+
+別チャット「大会参加確認の実装（調整さんCSV連携）」の `outputs/participation/core.js` から CSV 解析、照合候補、対応づけ検証、回答の展開を [chouseisan.mjs](../shared/chouseisan.mjs) へ移植した。試作の localStorage と氏名を含む概要出力は使わない。仮名の実行例は [テスト](../tests/participation.test.cjs) を参照。単独実行は `node --test tests/participation.test.cjs`。
+
+`createDashboardMock({tournaments}).participation` は [ParticipationService](../shared/index.d.mts) を実装する。対象業務に `source: 'participation'`、編集可能項目に担当・期限を指定する。通常のデモは手入力のまま。モックの呼び出しは更新者に限定している。
+
+- `preview(ref, input)` は CSV 文字列、0始まりの日程番号、団員の ID と名前の配列、回答欄ごとの対応づけを受け取る。兄弟は複数 ID、対象外は空の ID 配列と `ignore: true` を渡す。照合候補は人が確認する。プレビューは `lastImportedAt` が空で、既存データを更新しない。
+- `confirm(ref, {...input, version: summary.version})` は同じ入力を再検証・再集計し、担当・期限を保持して概要と結果をメモリ上で更新する。入力を変更したら再度プレビューする。版が古く変更が異なる場合は409。同じ確定内容の再送は変更なし。確定前後の失敗は `failNext('confirmParticipation', {afterCommit: false})` または `true` で再現できる。
+- `get(ref)` は業務と集計を返す。初回確定前は集計が null。再取り込みで以前の回答を置き換える。△や未回答が残れば返答待ち、解消後は最終確認まで対応中とする。氏名・コメントは応答に含めない。モック内部の回答はインスタンスの破棄で消える。
 
 ## 後続で確認すること
 

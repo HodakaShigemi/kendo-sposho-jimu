@@ -10,10 +10,10 @@
 | --- | --- | --- |
 | Apps Script 版 | 大会一覧・詳細、概要更新、利用者の権限判定、更新競合の検出を実装 | `apps-script/` と本書の初期設定手順 |
 | PWA 向けの共通部分 | JSON Schema、業務判定、入力・整合性の検証、メモリ上のモックを実装 | [接続手順](contracts/README.md) |
-| 自動検証 | 33件の Node テスト、10件のブラウザテスト、型検査・ビルド、GitHub CI と main の必須チェック | [自動検証の運用](docs/automated-checks.md) |
+| 自動検証 | 39件の Node テスト、10件のブラウザテスト、型検査・ビルド、GitHub CI と main の必須チェック | [自動検証の運用](docs/automated-checks.md) |
 | PWA の骨組み | `web/` にモックで操作できる一覧・詳細・概要更新、Manifest・アイコン・静的ファイル用 Service Worker を実装 | [TASK-003](tasks/TASK-003-pwa-shell.md) |
 | PWA の実 API | 本番の認証・永続保存・外部配信は未実装 | [TASK-004](tasks/TASK-004-authenticated-api.md) |
-| 参加確認機能 | 共通の概要形式と集計判定まで実装。CSV 解析・名簿照合・確定保存はこのリポジトリに未実装 | [参加確認の接続タスク](tasks/TASK-005-participation-integration.md) |
+| 参加確認機能 | CSV 解析、名簿照合、取り込み確認・確定・再取得を共通モックで実装。PWA の取り込み画面と実保存は共有範囲・保存先の決定待ち | [参加確認の接続タスク](tasks/TASK-005-participation-integration.md) |
 
 Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA と Vite + TypeScript は採用済みです。Firebase の構成は採用前の推奨案です。アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
 
@@ -106,7 +106,7 @@ npx playwright install --with-deps chromium
 npm run test:browser
 ```
 
-TASK-003 で型検査・ビルド・ブラウザテストを追加しました。今回の変更について GitHub 上の実行確認はまだ行っていません。
+TASK-003 で型検査・ビルド・ブラウザテストを追加しました。[TASK-003 の PR チェック](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/49455839739) で3ジョブの合格を確認済み。
 
 `origin` は公開の [HodakaShigemi/kendo-sposho-jimu](https://github.com/HodakaShigemi/kendo-sposho-jimu) です。初回 push の [Checks #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/48059602862) で、3環境とも30件すべて合格しました。
 
