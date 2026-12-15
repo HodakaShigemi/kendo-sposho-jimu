@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-共通部分だけは `npm run test:shared`。全件の `npm test` は既存の `node --test tests/*.test.cjs` と同じコマンド。ローカルの Node.js 26.13.1 と、GitHub CI の22.12.0・24.22.3・26.13.1で30件すべての合格を確認済み。実行記録は [自動検証の運用](../docs/automated-checks.md) を参照する。依存の版は `package-lock.json` で固定している。
+共通部分だけは `npm run test:shared`。全件の `npm test` は既存の `node --test tests/*.test.cjs` と同じコマンド。TASK-003 後のローカル Node.js 26.13.1 では33件すべて合格。TASK-006 当時は GitHub CI の22.12.0・24.22.3・26.13.1で当時の30件すべての合格を確認済み。実行記録は [自動検証の運用](../docs/automated-checks.md) を参照する。依存の版は `package-lock.json` で固定している。
 
 ## スキーマと例
 
@@ -109,7 +109,7 @@ console.log(saved.status, saved.body);
 
 ## 後続で確認すること
 
-- TASK-003：ブラウザ向けのバンドル、画面接続、PWA ビルド。現在は ESM と JSON import attributes を使う Node.js 上の確認。ブラウザ配信時は Ajv のコンパイル方式と CSP の両立も確認し、必要ならビルド時に検証関数を生成する。[Ajv の実行環境](https://ajv.js.org/guide/environments.html)
+- TASK-003：`web/` にブラウザ向けの接続・画面・PWA ビルドを実装済み。`shared/index.d.mts` は TypeScript の境界型で、実行時の正当性は共通検証が確認する。`scripts/generate-validators.mjs` で Ajv の standalone 検証関数を生成し、Vite の alias で `schema-validators.mjs` だけを置き換える。整合性の検証は共通のまま使う。Node と生成関数の一致、`unsafe-eval` なしの CSP で Chromium の起動を確認済み。手順は [README](../README.md#pwa-モック版を動かす)。[Ajv standalone](https://ajv.js.org/standalone.html)
 - TASK-004：実認証、HTTP、保存、トランザクション、権限設定。モックの `setSession` / `failNext` を実 API に公開しない。
 - TASK-005：個別機能の成果物と接続し、サーバー側で参加確認の人数・概要を確定する。
 - TASK-006：この npm 手順を使う CI を追加し、GitHub 上の3環境で30件すべて合格。公開化後に main のPRと3つのチェックを必須にした。[自動検証の運用](../docs/automated-checks.md) を参照する。

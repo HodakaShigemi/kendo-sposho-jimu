@@ -10,11 +10,12 @@
 | --- | --- | --- |
 | Apps Script 版 | 大会一覧・詳細、概要更新、利用者の権限判定、更新競合の検出を実装 | `apps-script/` と本書の初期設定手順 |
 | PWA 向けの共通部分 | JSON Schema、業務判定、入力・整合性の検証、メモリ上のモックを実装 | [接続手順](contracts/README.md) |
-| 自動検証 | 30件のテストとGitHub CI、mainの必須チェックを整備 | [自動検証の運用](docs/automated-checks.md) |
-| PWA 本体・実 API | 画面の移植、Manifest・Service Worker、PWA 用の認証・永続保存は未実装 | [タスク一覧](tasks/README.md) |
+| 自動検証 | 33件の Node テスト、10件のブラウザテスト、型検査・ビルド、GitHub CI と main の必須チェック | [自動検証の運用](docs/automated-checks.md) |
+| PWA の骨組み | `web/` にモックで操作できる一覧・詳細・概要更新、Manifest・アイコン・静的ファイル用 Service Worker を実装 | [TASK-003](tasks/TASK-003-pwa-shell.md) |
+| PWA の実 API | 本番の認証・永続保存・外部配信は未実装 | [TASK-004](tasks/TASK-004-authenticated-api.md) |
 | 参加確認機能 | 共通の概要形式と集計判定まで実装。CSV 解析・名簿照合・確定保存はこのリポジトリに未実装 | [参加確認の接続タスク](tasks/TASK-005-participation-integration.md) |
 
-Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA の採用は決定済みですが、Vite + TypeScript や Firebase の構成は採用前の推奨案です。アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
+Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA と Vite + TypeScript は採用済みです。Firebase の構成は採用前の推奨案です。アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
 
 ## 開発の進め方
 
@@ -28,7 +29,7 @@ Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジ�
 
 - 初版は、ホーム画面からの起動、オンラインでの大会・業務の閲覧と更新、参加確認機能との接続を対象にします。参加確認は、既存の「調整さん」から必要なときに CSV を取り込む方式です。
 - 更新者1人・事務局メンバーは閲覧、という運用を維持します。権限は画面表示だけでなく、データを返す処理・保存する処理でも確認します。
-- 画面を PWA 用の HTTPS 配信先に置き、Web App Manifest・アイコン・Service Worker を管理する構成を基本案とします。設計上の推奨は Vite + TypeScript と Firebase Hosting・Authentication・HTTPS API・Firestore の組み合わせです。サービスの採用、Firestore への移行、課金設定はまだ決定していません。
+- 画面を PWA 用の HTTPS 配信先に置き、Web App Manifest・アイコン・Service Worker を管理する構成を基本案とします。画面の Vite + TypeScript は採用済みで、Firebase Hosting・Authentication・HTTPS API・Firestore は推奨案です。サービスの採用、Firestore への移行、課金設定はまだ決定していません。
 - 現在の HTML/CSS と業務処理を活用し、画面と通信処理を分けます。Apps Script 専用の `google.script.run` と現在のログイン判定は、独立した PWA で使う通信・認証方式への対応が必要です。
 - 現在のスプレッドシートや Apps Script の保存処理を活かせる範囲を確認し、PWA から接続する API と認証方法を決めます。保存先の移行はまだ決定していません。
 - API は、大会・業務の読み込み、更新版を付けた概要の差分更新、成功・失敗・競合の応答を共通化します。参加確認が生成する概要と手入力の項目を分けます。共通スキーマ・業務判定・メモリ上のモックは実装済みで、実 API はこれから接続します。
@@ -38,7 +39,43 @@ Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジ�
 
 現在の画面実装は `apps-script/` の Google Apps Script ウェブアプリです。大会一覧と大会詳細をスマートフォンで確認でき、更新者が業務の概要を保存できます。状態が変わったときは、保存を確認してから画面にお礼を表示します。効果音はページを開いた時点でオフです。
 
-PWA の配信設定、ホーム画面追加用の設定、Service Worker、新しい通信・認証方式は、これから実装します。以下の初期設定と確認手順は、現在の Apps Script 版に対するものです。
+PWA のモック画面は別の `web/` にあります。本番の配信・通信・認証は未接続です。後半の Google 初期設定は Apps Script 版に対するものです。
+
+## PWA モック版を動かす
+
+Node.js 22.12 以上で、リポジトリのルートから実行します。
+
+```sh
+npm ci --ignore-scripts
+npm run dev
+```
+
+表示されたローカル URL をブラウザで開きます。大会カードから全業務を確認し、業務行を開くと担当・更新情報・概要編集を操作できます。上部の「モック版」を開くと、閲覧者への切り替え、保存失敗・競合・応答消失・読み込み失敗を試せます。変更はタブ内のメモリだけにあり、再読み込みでサンプルへ戻ります。実データを入力しないでください。
+
+型検査と本番用のビルドは別に実行します。
+
+```sh
+npm run typecheck
+npm run build
+npm run preview
+```
+
+`web/dist/` が配信物です。`dev` では Service Worker を登録せず、`preview` の localhost または HTTPS で確認します。この構成はオリジンのルート `/` への配信を前提とし、サブディレクトリ配信は未対応です。外部には公開していません。
+
+ブラウザテストは、ビルド後に実行します（ブラウザの準備は初回のみ。Linux では `--with-deps` を追加）。
+
+```sh
+npx playwright install chromium
+npm run test:browser
+```
+
+Chromium の320px幅の一覧、一覧と詳細、権限別表示、保存失敗・競合・応答消失・通信断での入力保持、静的キャッシュ、編集中の新版待機を確認します。画面画像・失敗時の trace は `test-results/` に生成します。Android / iPhone の実機・ホーム画面追加・実ログイン・音や振動は TASK-007 で確認します。
+
+Service Worker はビルドで列挙した画面・JS・CSS・アイコン・Manifest だけを保存し、API・ログイン・クエリー付き・Authorization 付きの要求を扱いません。サンプルの固定データはモックの JS に含みますが、入力や取得した業務データをストレージへ書き込みません。通信断で起動できるのは画面の枠だけで、取得・保存はエラーになります。
+
+新版は全タブとホーム画面のアプリを閉じるまで待機します。表示された案内に従い、保存を確認してからすべて閉じて開き直します。強制リロードはしません。モックの変更は再起動でリセットされます。将来の配信時は `sw.js`・`index.html` に再検証用の Cache-Control を設定し、API の認証・`no-store`・ルーティングを TASK-004 / 007 で確認します。
+
+共通スキーマの検証関数はビルド前に生成し、ブラウザでの実行時コンパイルを避けています。CSP に `unsafe-eval` は使っていません。本番ビルドのスクリプト・スタイルは同一オリジンに限定し、開発サーバーでのみ Vite のスタイル注入・WebSocket を許可します。通信接続を差し替える窓口は `web/src/api.ts` です。モック用の役割切り替え・失敗操作は本番 API に公開しません。
 
 ## クラウドに依存しない共通部分
 
@@ -53,7 +90,7 @@ npm test
 
 共通部分だけを確認する場合は `npm run test:shared`。`npm test` は既存と共通部分の全件を `node --test tests/*.test.cjs` で実行します。スキーマ、前提の欠落・循環、再送、競合、権限、保存前後の失敗を検証します。使用例と各メソッドの戻り値は [接続手順](contracts/README.md) を参照してください。
 
-ローカルと GitHub CI では、共通部分と既存の Apps Script 版の代替サービスによるテストを確認しています。PWA 用の実認証・永続保存・ブラウザのビルドは未実装で、実端末の PWA 起動も未確認です。
+ローカルと GitHub CI では、共通部分と既存の Apps Script 版の代替サービスによるテストを確認しています。TASK-003 では PWA の型検査・ビルドと Chromium の画面テストを確認済みです。PWA 用の実認証・永続保存は未実装で、実端末の PWA 起動は未確認です。
 
 ## 自動検証
 
@@ -62,7 +99,14 @@ npm test
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
+npm run typecheck
+npm run build
+# Node.js 22.12.0 のジョブで追加
+npx playwright install --with-deps chromium
+npm run test:browser
 ```
+
+TASK-003 で型検査・ビルド・ブラウザテストを追加しました。今回の変更について GitHub 上の実行確認はまだ行っていません。
 
 `origin` は公開の [HodakaShigemi/kendo-sposho-jimu](https://github.com/HodakaShigemi/kendo-sposho-jimu) です。初回 push の [Checks #1](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/48059602862) で、3環境とも30件すべて合格しました。
 

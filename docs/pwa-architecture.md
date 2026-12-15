@@ -2,13 +2,13 @@
 
 ## この文書の位置づけ
 
-TASK-001 の成果物に、その後の共通実装と CI の進捗を反映している。PWA 採用と画面構成は合意済み。本書の配信サービス・保存先・開発ツールは採用前の推奨案であり、クラウドの採用・課金・データ移行・PWA の公開を決定したものではない。
+TASK-001 の成果物に、その後の共通実装と CI の進捗を反映している。PWA 採用と画面構成は合意済み。Vite + TypeScript は2026年12月10日に採用済み。本書の配信サービス・保存先は採用前の推奨案であり、クラウドの採用・課金・データ移行・PWA の公開を決定したものではない。
 
 現行の Apps Script 版は維持する。TASK-001 では設計のみを行い、TASK-002 で共通スキーマ・業務判定・モックを実装、TASK-006 で CI と main の保護を整えた。コードリポジトリは公開。PWA 用の外部プロジェクト、アプリの既存データ・利用権限は変更していない。
 
 ## 推奨案
 
-画面は **Vite + TypeScript（既存 HTML/CSS を活かす構成）**、配信・認証・保存は **Firebase Hosting + Firebase Authentication の Google ログイン + HTTPS API（Cloud Functions 第2世代）+ Cloud Firestore** を推奨する。
+画面は **Vite + TypeScript（既存 HTML/CSS を活かす構成）を採用済み**。配信・認証・保存は **Firebase Hosting + Firebase Authentication の Google ログイン + HTTPS API（Cloud Functions 第2世代）+ Cloud Firestore** を推奨する。
 
 小規模な団内アプリとして、既存画面の移植量、サーバーの運用負担、権限と更新競合の扱い、ローカルでの検証のしやすさを重視した判断である。React などの UI フレームワークの導入は初版の前提にしない。
 
@@ -26,7 +26,7 @@ Apps Script API の制約は [公式の実行要件](https://developers.google.c
 
 1. **B を採用し、スプレッドシートの直接編集をアプリ内の操作へ順次移してよいか。** シート編集を維持したい場合は A または C を具体化する。
 2. **Firebase の従量課金プランを利用できるか。** Cloud Functions のデプロイには Blaze プランが必要。利用者数・使用量をもとに費用条件を決め、無料運用を前提にしない。現時点ではプロジェクト作成や課金設定を行わない。[Functions の要件](https://firebase.google.com/docs/functions/get-started)、[料金表](https://firebase.google.com/pricing)
-3. **Vite + TypeScript を初版の開発構成にするか。** HTML/CSS と現在の表示処理を分割して移す。[Vite の公式テンプレート](https://vite.dev/guide/) に `vanilla-ts` がある。
+3. **画面の Vite + TypeScript は採用済み（2026年12月10日）。** TASK-003 で HTML/CSS と表示処理を `web/` へ分割し、モックに接続した。[Vite の公式テンプレート](https://vite.dev/guide/) に `vanilla-ts` がある。
 
 データの配置地域、実際の利用者、Google ログイン用のドメイン設定は、採用後の設定タスクで確認する。この文書にはアカウントの実値を記載しない。
 
@@ -61,18 +61,18 @@ docs/          構成・接続・運用手順
 tasks/         開発タスクと確認結果
 ```
 
-`contracts/` と `shared/` は TASK-002 で実装した。利用方法は [共通部分の接続手順](../contracts/README.md) を参照する。`web/`、実 API、PWA のビルド設定は未実装。画面の TypeScript 採用やクラウド構成の選択を先取りせず、共通形式を Node.js 上で検証できる。
+`contracts/` と `shared/` は TASK-002 で実装した。利用方法は [共通部分の接続手順](../contracts/README.md) を参照する。TASK-003 で `web/` のモック画面・ビルド・静的ファイル用 Service Worker を実装した。実 API と本番配信は未実装。クラウド構成に依存せず、Node.js と Chromium で共通形式と画面を検証できる。
 
 B の保存データは、大会とその業務、参加確認の詳細、許可利用者、編集者の設定に分ける。大会・業務の順序は明示的な表示順として保持し、ID 順や期限順へ勝手に変えない。参加確認の詳細の分割方法とサイズ上限は TASK-005 で決める。
 
-Vite は TypeScript の変換とビルドを行うが、型検査は別に必要。[公式の説明](https://vite.dev/guide/features) に従い、採用時は型検査とビルドを別の確認項目として用意する。
+Vite は TypeScript の変換とビルドを行うが、型検査は別に必要。[公式の説明](https://vite.dev/guide/features) に従い、TASK-003 で `npm run typecheck` と `npm run build` を分けた。
 
 ## 現行実装から活かす部分・変更する部分
 
 | 現行の箇所 | 引き継ぐもの | PWA での変更 |
 | --- | --- | --- |
 | `apps-script/Index.html` の CSS・描画・展開操作 | コンパクトな大会カード、一覧と詳細、期限、待ち、次の行動 | HTML/CSS と TypeScript のモジュールへ分割する。`<base target="_top">` は Apps Script 用として除く |
-| `phase`・`blockers`・件数集計 | 状態と前提業務から表示を決める考え方 | `shared/domain.mjs` の共通判定は実装済み。画面から使う接続は TASK-003 で行う |
+| `phase`・`blockers`・件数集計 | 状態と前提業務から表示を決める考え方 | `shared/domain.mjs` の共通判定は実装済み。画面からの接続も TASK-003 で実装済み |
 | `request` と `google.script.run` | 読み込み・保存の完了を待つ画面の動作 | 下記の共通 API を呼ぶ接続部分へ置き換える |
 | `authorize_` と Apps Script の実行設定 | 更新者1人・閲覧者の許可制 | ID トークンの検証と団内の許可利用者判定へ置き換える |
 | `validateUpdate_` | 状態、文字数、必須項目、日付の検証 | API 側へ移し、受け渡し形式の検証を追加する |
@@ -319,7 +319,7 @@ TASK-002・006は完了済み。現在の状態は各タスクファイルの冒
 | TASK-006 | 自動検証の整備 | TASK-002。PWA・API の確認は各実装に合わせて段階追加 |
 | TASK-007 | 初期登録・移行・実機確認・配信手順を整える | TASK-003、004、005、006と、対象データ・利用開始範囲の確認 |
 
-TASK-002 の共通部分は実装・ローカル検証を完了した。TASK-006 で [CI の設定と運用手順](automated-checks.md) を用意し、GitHub 上の3環境すべてでテスト合格を確認した。公開化後に main のPRと必須チェックを設定し、管理者も適用対象にした。ほかのタスクは各ファイルの前提に従う。TASK-003・004 の選択が未決定でも、個別の参加確認の解析処理などは切り離して進められる。依頼範囲に含まれない次タスクを自動的には開始しない。
+TASK-002 の共通部分は実装・ローカル検証を完了した。TASK-006 で [CI の設定と運用手順](automated-checks.md) を用意し、GitHub 上の3環境すべてでテスト合格を確認した。公開化後に main のPRと必須チェックを設定し、管理者も適用対象にした。ほかのタスクは各ファイルの前提に従う。TASK-004 のクラウド選択が未決定でも、個別の参加確認の解析処理などは切り離して進められる。依頼範囲に含まれない次タスクを自動的には開始しない。
 
 ## 公式情報と確認の範囲
 

@@ -2,13 +2,27 @@
   "name": "kamiken",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "test": "node --test tests/*.test.cjs",
-    "test:shared": "node --test tests/contracts.test.cjs tests/shared.test.cjs"
+    "test:shared": "node --test tests/contracts.test.cjs tests/shared.test.cjs",
+    "dev": "npm run generate:validators && vite --config web/vite.config.mts",
+    "generate:validators": "node scripts/generate-validators.mjs",
+    "typecheck": "tsc --project web/tsconfig.json --noEmit",
+    "build": "npm run generate:validators && vite build --config web/vite.config.mts && node scripts/build-service-worker.mjs",
+    "preview": "vite preview --config web/vite.config.mts --host 127.0.0.1",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
   }
 }

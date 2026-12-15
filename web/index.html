@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#24465c">
+  <meta name="description" content="大会ごとの準備状況と次の行動を確認するダッシュボード（モック版）">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <title>大会の準備 · モック版</title>
+</head>
+<body>
+<div id="kendo-compact-overview">
+  <div class="kd-stage"><div class="kd-app">
+    <header class="kd-header">
+      <p class="kd-eyebrow">上戸田剣道スポーツ少年団</p>
+      <h2>大会の準備</h2>
+      <div class="kd-row"><span class="kd-meta" data-role></span><button type="button" class="kd-textbutton" data-action="sound" aria-pressed="false" hidden>効果音 オフ</button></div>
+    </header>
+    <details class="kd-demo">
+      <summary>モック版 · サンプルのみ／再起動で変更をリセット</summary>
+      <p>認証・本番保存・CSV 取り込みは未接続です。</p>
+      <label>利用者<select data-demo-role><option value="editor">更新者</option><option value="viewer">閲覧者</option></select></label>
+      <label>次の保存を試す<select data-demo-scenario><option value="normal">正常</option><option value="failure">保存失敗</option><option value="conflict">別の画面の更新と競合</option><option value="lost">保存後に応答を受け取れない</option></select></label>
+      <button type="button" data-action="load-failure">読み込み失敗を試す</button>
+    </details>
+    <p class="kd-notice" data-network role="status" hidden>通信できません。最新情報の取得・保存はできません。入力は保持しています。</p>
+    <p class="kd-notice" data-update role="status" hidden></p>
+    <main class="kd-content" data-content>読み込み中…</main>
+    <p class="kd-live kd-feedback" data-live role="status"></p>
+  </div></div>
+</div>
+<noscript>この画面の操作には JavaScript を有効にしてください。</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
