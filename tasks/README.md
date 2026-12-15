@@ -14,6 +14,7 @@
 | TASK-006 | 自動検証 | [TASK-006-automated-checks.md](TASK-006-automated-checks.md) |
 | TASK-007 | 初期登録・移行・実機確認・配信手順 | [TASK-007-release-preparation.md](TASK-007-release-preparation.md) |
 | TASK-008 | README・エージェント向け文書の点検と更新 | [TASK-008-documentation-refresh.md](TASK-008-documentation-refresh.md) |
+| TASK-009 | 匿名化した PWA モックの AWS プレビュー | [TASK-009-aws-mock-preview.md](TASK-009-aws-mock-preview.md) |
 
 構成案と、各タスクを並行して進められる条件は [PWA 設計案](../docs/pwa-architecture.md) を参照する。
 

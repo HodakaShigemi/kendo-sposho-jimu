@@ -60,7 +60,7 @@ npm run build
 npm run preview
 ```
 
-`web/dist/` が配信物です。`dev` では Service Worker を登録せず、`preview` の localhost または HTTPS で確認します。この構成はオリジンのルート `/` への配信を前提とし、サブディレクトリ配信は未対応です。外部には公開していません。
+`web/dist/` が配信物です。`dev` では Service Worker を登録せず、`preview` の localhost または HTTPS で確認します。この構成はオリジンのルート `/` への配信を前提とし、サブディレクトリ配信は未対応です。外出先向けの匿名化したモックは AWS に配信済みです。URL の取得と再配信は [AWS プレビューの手順](docs/aws-mock-preview.md) を参照してください。
 
 ブラウザテストは、ビルド後に実行します（ブラウザの準備は初回のみ。Linux では `--with-deps` を追加）。
 
