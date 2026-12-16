@@ -16,7 +16,9 @@
 </head>
 <body>
   <h1>Google アカウントの接続確認</h1>
-  <p>検証用の「接続確認」シートを読み込みます。書き込み時は B1 の連番を 1 増やして読み直します。</p>
+  <p>本人確認に Google アカウントのメールアドレスを使います。Google が求める権限は、このアカウントのすべてのスプレッドシートの閲覧・編集・作成・削除に及びます。</p>
+  <p>検証コードは専用の「接続確認」シートの A1 と B1 だけを読みます。更新時は B1 の連番を 1 増やして読み直します。</p>
+  <p>トークンはページのメモリ内だけで扱います。「接続を終了」で破棄できます。アクセス許可の取り消しは Google アカウントの設定で行ってください。</p>
   <label>OAuth クライアント ID<input id="client" autocomplete="off" spellcheck="false"></label>
   <label>API 実行用デプロイ ID<input id="deployment" autocomplete="off" spellcheck="false"></label>
   <button id="login">Google で接続</button>

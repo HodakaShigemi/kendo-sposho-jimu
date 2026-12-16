@@ -12,6 +12,10 @@
 4. 同じ Cloud プロジェクトで OAuth 同意画面を設定する。公開ステータスはテストのままとし、テストユーザーに検証用の個人アカウントだけを登録する。ウェブアプリ用 OAuth クライアントの承認済み JavaScript 生成元に `http://127.0.0.1:5174` を登録する。スプレッドシートの認可スコープはアカウントのシート全般に及ぶ。検証コードが参照するのは指定の検証シートだけ。
 5. Apps Script のプロジェクト設定で、同意画面を設定した Cloud プロジェクトの番号を指定して関連付ける。「デプロイ」から API 実行可能形式で、実行できるユーザーを自分だけにしてデプロイする。API 実行用デプロイ ID を控える。既存ウェブアプリの URL やスクリプト ID とは用途が異なる。
 
+## 接続前の確認
+
+[ユーザーデータに関するポリシー](https://developers.google.com/terms/api-services-user-data-policy?hl=ja)への開発者の同意と、利用者によるアプリへのアクセス許可は別の手続き。本人確認にメールアドレスを使い、[openById](https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet-app#openById(String)) には `spreadsheets` が必要。OAuth の許可は全スプレッドシートの閲覧・編集・作成・削除に及ぶ。検証コードは A1・B1 の読み取りと B1 の更新に限定する。接続前にクライアントとデプロイが検証用プロジェクトのものか確認する。
+
 ## 確認操作
 
 `npm ci --ignore-scripts` 後、`npm run dev -- --port 5174 --strictPort` を実行する。[接続確認画面](http://127.0.0.1:5174/gas-check.html) にウェブ用クライアント ID と API 実行用デプロイ ID を入力し、Google で接続する。パスワード・クライアントシークレット・トークンの入力は不要。アクセストークンはページのメモリのみで扱う。「接続を終了」はローカルのトークンを破棄する。Google 側の同意解除はアカウント設定から行う。
