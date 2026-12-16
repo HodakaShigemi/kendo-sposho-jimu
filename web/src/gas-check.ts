@@ -79,6 +79,8 @@ login.onclick = () => {
   } catch { failed(); }
 };
 
+class RevisionConflict extends Error {}
+
 async function run(action: 'read' | 'write', signal: AbortSignal): Promise<number> {
   const url = 'https://script.googleapis.com/v1/scripts/' + encodeURIComponent(deployment.value.trim()) + ':run';
   const response = await fetch(url, {
@@ -92,6 +94,11 @@ async function run(action: 'read' | 'write', signal: AbortSignal): Promise<numbe
   if (!response.ok) throw new Error('HTTP ' + response.status);
   const operation = await response.json();
   const result = operation?.response?.result;
+  // Only this explicit rejection from Probe.gs guarantees no write took place.
+  if (action === 'write' && operation?.done === true && !operation.error &&
+      result?.ok === false && result.message === '連番が変わりました。もう一度読み込んでください。') {
+    throw new RevisionConflict();
+  }
   if (operation?.done !== true || operation.error || result?.ok !== true ||
       !Number.isSafeInteger(result.revision) || result.revision < 0) {
     throw new Error('検証先の設定、アカウント、連番を確認してください。');
@@ -121,6 +128,12 @@ async function check(update: boolean) {
     controls(false);
   } catch (error) {
     if (current !== session) return;
+    if (error instanceof RevisionConflict) {
+      revision = undefined;
+      output.value = '更新が競合したため保存しませんでした。「読み込み」で最新の連番を確認してください。';
+      controls(false);
+      return;
+    }
     const code = error instanceof Error && /^HTTP \d+$/.test(error.message) ? error.message : '';
     end((update ? '保存結果は未確認です。' : '読み込めませんでした。') + code +
       ' アカウントと設定を確認し、再接続して連番を確認してください。');

@@ -43,6 +43,19 @@ test('probe reads back the written value and clears local authorization', async 
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('test-only');
 });
 
+test('a rejected stale write requires a fresh read before retrying', async ({page}) => {
+  const rejected = {ok:false, message:'連番が変わりました。もう一度読み込んでください。'};
+  const calls = await connect(page, [4, {done:true, response:{result:rejected}}, 5]);
+  await expect(page.locator('#status')).toContainText('連番 4');
+  await page.click('#write');
+  await expect(page.locator('#status')).toContainText('競合したため保存しませんでした');
+  await expect(page.locator('#write')).toBeDisabled();
+  await page.click('#read');
+  await expect(page.locator('#status')).toContainText('連番 5');
+  await expect(page.locator('#write')).toBeEnabled();
+  expect(calls).toEqual([{action:'read'}, {action:'write', revision:4}, {action:'read'}]);
+});
+
 test('probe never reports success after a mismatched read or execution error', async ({page}) => {
   await connect(page, [4, 5, 6, {done:true, error:{message:'private'}}]);
   await expect(page.locator('#status')).toContainText('連番 4');

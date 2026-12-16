@@ -21,8 +21,8 @@
 `npm ci --ignore-scripts` 後、`npm run dev -- --port 5174 --strictPort` を実行する。[接続確認画面](http://127.0.0.1:5174/gas-check.html) にウェブ用クライアント ID と API 実行用デプロイ ID を入力し、Google で接続する。パスワード・クライアントシークレット・トークンの入力は不要。アクセストークンはページのメモリのみで扱う。「接続を終了」はローカルのトークンを破棄する。Google 側の同意解除はアカウント設定から行う。
 
 - 検証用の個人アカウントで連番と応答時間が表示されることを確認。2タブで同じ連番を読み、片方で更新する。書き込み後の別リクエストで同じ新しい連番を取得したときだけ成功を表示する。
-- もう片方から古い連番で更新すると失敗し、再接続後の連番は一度だけ増える。応答が途切れた場合も再接続して結果を確認する。
+- もう片方から古い連番で更新すると競合が表示され、更新ボタンが無効になる。「読み込み」で連番が一度だけ増えたことと更新ボタンの復帰を確認する。応答が途切れた場合も再接続して結果を確認する。
 - 別アカウントの取得・更新を拒否することを確認する。記録には連番、所要時間、成否だけを残す。
-- ローカル検証後に専用 HTTPS 環境とスマートフォンで OAuth の往復を確認する。通常の AWS モック用ビルドは検証ページを含まない。
+- ローカル検証後に専用 HTTPS 環境とスマートフォンで OAuth の往復を確認する。現行の検証画面は開発時のループバック接続に限定しているため、別途検証専用の配信設定と OAuth 生成元の登録が必要。通常の AWS モック用ビルドは検証ページを含まない。
 
 [Apps Script API の要件](https://developers.google.com/apps-script/api/how-tos/execute?hl=ja)・[scripts.run](https://developers.google.com/apps-script/api/reference/rest/v1/scripts/run)・[Google Identity Services](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
