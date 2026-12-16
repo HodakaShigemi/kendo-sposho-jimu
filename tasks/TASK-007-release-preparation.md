@@ -31,7 +31,7 @@
 ## 結果・引き継ぎ
 
 - 案 A の[シート運用手順](../docs/sheet-operations.md)を作成。団アカウントの初期設定、交代時の端末解除、直接編集の禁止、誤操作警告、退避・復旧・切り戻しを記載した。手順書の作成までで、実際の権限変更・本番配信・実データ移行は未実施。
-- 開発者の専用環境の確認結果は [TASK-004](TASK-004-authenticated-api.md) と [TASK-005](TASK-005-participation-integration.md) を参照。AWS での iPhone 確認は連番検証のみ。実機での参加確認・ホーム画面起動は未確認。
+- 開発者の専用環境の確認結果は [TASK-004](TASK-004-authenticated-api.md) と [TASK-005](TASK-005-participation-integration.md) を参照。連番検証と接続版の確認結果は別に扱う。
 - 団内利用開始前に既存データ移行の有無、対象大会と配信範囲を決める。団アカウントでの動作、HTTP キャッシュ制御と実機確認も残る。
 - [AWS の接続版と実機確認](../docs/dashboard-api.md#aws-の接続版と実機確認)に手順と実績を記録。専用 Manifest・アイコンと配信スクリプトを追加。依存導入、Node 49件、型検査、通常・接続版・GAS のビルド、Chromium 16件合格。S3 の公開ブロックと非公開ポリシー、CloudFront の10ファイルの認証・no-store・バイト一致を確認。公開モック、連番テスト、本番の変更なし。
-- 次は iPhone Safari・Android Chrome から接続版の実機確認。AWS 経由の Google ログイン、CSV 選択、復帰・ホーム画面起動、失敗時と接続終了後の表示は未確認。
+- 利用者から、AWS 接続版が iPhone で問題なく動作したとの報告あり。今回のブラウザ名、Google ログイン・保存・ホーム画面起動・CSV 取り込みの個別結果は未報告。Android Chrome、通信断時と接続終了後の表示も確認待ち。
