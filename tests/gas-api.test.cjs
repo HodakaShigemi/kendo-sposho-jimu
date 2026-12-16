@@ -13,15 +13,18 @@ async function backend() {
   const sheet = {
     getLastRow:() => state.rows.length,
     getRange(row) {
+      let written = false;
       return {
         getValues:() => state.rows.map(value => [value]),
         getFormulas:() => [[state.formula || '']],
         setValue(value) {
           assert(state.locked);
+          written = true;
           state.writes++;
           state.rows[row-1] = value;
         },
-        getValue:() => state.mismatch ? '' : state.rows[row-1],
+        getFormula:() => state.insertedFormula || '',
+        getValue:() => state.externalEdit ?? (state.mismatch && written ? '' : state.rows[row-1]),
       };
     },
   };
@@ -145,4 +148,46 @@ test('participation details are restricted and survive retries and owner changes
     state.active = identity;
     for (const op of ['get','detail','preview','confirm']) assert.equal(run(op,request).status,status);
   }
+});
+
+test('a changed cell or newly inserted formula prevents overwriting an out-of-band edit', async () => {
+  const {state,write,participation} = await backend();
+  state.externalEdit = '別の内容';
+  assert.equal(write().status,409);
+  const target = {tournamentId:'newyear',taskId:'attendance'};
+  const request = {csv:'大会\n日程,仮名\n1/16,○',dateIndex:0,
+    roster:[{id:'1',name:'仮名'}],mapping:[{ids:['1']}],version:'sample-newyear-r1'};
+  assert.equal(participation('confirm',target,request).status,409);
+  delete state.externalEdit;
+  state.insertedFormula = '=A4';
+  assert.equal(write().status,409);
+  assert.equal(state.writes,0);
+  assert.equal(state.locked,false);
+});
+
+test('inconsistent stored participation data blocks reads and writes without exposing details', async () => {
+  const {state,read,write,participation} = await backend();
+  const target = {tournamentId:'newyear',taskId:'attendance'};
+  const input = {csv:'大会\n日程,仮名\n1/16,○',dateIndex:0,
+    roster:[{id:'1',name:'仮名'}],mapping:[{ids:['1']}],version:'sample-newyear-r1'};
+  assert.equal(participation('confirm',target,input).status,200);
+  const original = state.rows[2];
+  for (const alter of [
+    row => {row.imports[0].detail.answers['1'].status = '×';},
+    row => {row.tournament.tasks[0].summary = '仮名';},
+    row => {row.imports[0].summary.tournamentId = 'winter';},
+    row => {row.imports.push(row.imports[0]);},
+    row => {delete row.imports;},
+  ]) {
+    const row = JSON.parse(original);
+    alter(row);
+    state.rows[2] = JSON.stringify(row);
+    for (const response of [read(),write(),participation('detail',target)]) {
+      assert.equal(response.status,500);
+      assert.doesNotMatch(JSON.stringify(response),/仮名/);
+    }
+  }
+  assert.equal(state.writes,1);
+  state.rows[2] = original;
+  assert.equal(read().status,200);
 });

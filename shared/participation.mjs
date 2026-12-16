@@ -40,11 +40,50 @@ export function prepareParticipation(task, {csv, dateIndex, roster, mapping}) {
   }
 
   const detail = mapResponses(data, dateIndex, roster, assignments);
-  const answers = {yes: 0, maybe: 0, no: 0, unanswered: 0};
-  for (const member of results(detail)) answers[categories.get(member.status)]++;
+  const answers = countAnswers(detail);
   summary.rosterStatus = 'ready';
   summary.answers = answers;
   return {summary: assertContract('participationSummary', summary), detail};
+}
+
+function countAnswers(detail) {
+  const counts = {yes:0, maybe:0, no:0, unanswered:0};
+  for (const member of results(detail)) {
+    const key = categories.get(member.status);
+    if (!key) throw Error('回答記号を確認してください');
+    counts[key]++;
+  }
+  return counts;
+}
+
+// Owner/due edits can advance the task version without changing the import version.
+export function validateImports(tournament, imports) {
+  if (!Array.isArray(imports)) return false;
+  const seen = new Set();
+  const nonempty = value => typeof value === 'string' && value.trim().length > 0;
+  for (const item of imports) {
+    const {summary, detail} = item;
+    assertContract('participationSummary', summary);
+    const task = tournament.tasks.find(t => t.id === summary.taskId);
+    if (summary.tournamentId !== tournament.id || task?.source !== 'participation' ||
+        seen.has(task.id) || !summary.lastImportedAt || !summary.answers ||
+        !nonempty(detail.date) || !Array.isArray(detail.roster) || detail.roster.length !== summary.targetCount ||
+        !detail.answers || typeof detail.answers !== 'object' || Array.isArray(detail.answers)) return false;
+    seen.add(task.id);
+    const ids = new Set();
+    for (const {id,name} of detail.roster) {
+      if (!nonempty(id) || !nonempty(name) || ids.has(id)) return false;
+      ids.add(id);
+    }
+    for (const [id, answer] of Object.entries(detail.answers)) {
+      if (!ids.has(id) || !categories.has(answer?.status) ||
+          typeof answer.respondent !== 'string' || typeof answer.comment !== 'string') return false;
+    }
+    const counts = countAnswers(detail);
+    if (Object.keys(counts).some(key => counts[key] !== summary.answers[key])) return false;
+    if (Object.entries(participationFields(summary)).some(([key,value]) => task[key] !== value)) return false;
+  }
+  return true;
 }
 
 export function participationFields(summary) {

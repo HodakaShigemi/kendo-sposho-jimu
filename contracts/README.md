@@ -121,7 +121,7 @@ console.log(saved.status, saved.body);
 ## 後続で確認すること
 
 - TASK-003：`web/` にブラウザ向けの接続・画面・PWA ビルドを実装済み。`shared/index.d.mts` は TypeScript の境界型で、実行時の正当性は共通検証が確認する。`scripts/generate-validators.mjs` で Ajv の standalone 検証関数を生成し、Vite の alias で `schema-validators.mjs` だけを置き換える。整合性の検証は共通のまま使う。Node と生成関数の一致、`unsafe-eval` なしの CSP で Chromium の起動を確認済み。手順は [README](../README.md#pwa-モック版を動かす)。[Ajv standalone](https://ajv.js.org/standalone.html)
-- TASK-004：[大会概要の接続版](../docs/dashboard-api.md) は scripts.run の結果に共通応答を格納する。HTTP ヘッダーと直接編集対策は確認待ち。モックの `setSession` / `failNext` を実 API に公開しない。
+- TASK-004：[大会概要の接続版](../docs/dashboard-api.md) は scripts.run の結果に共通応答を格納する。直接編集は[運用ルール](../docs/sheet-operations.md)で禁止する。HTTP ヘッダーは確認待ち。モックの `setSession` / `failNext` を実 API に公開しない。
 - TASK-005：個別機能を接続し、検証用サーバーで人数と概要の確定を確認済み。
 - TASK-006：この npm 手順を使う CI を追加し、GitHub 上の3環境で30件すべて合格。公開化後に main のPRと3つのチェックを必須にした。[自動検証の運用](../docs/automated-checks.md) を参照する。
 - TASK-007：Android / iPhone のホーム画面追加と実アカウントでの確認。

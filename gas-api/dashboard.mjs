@@ -1,4 +1,4 @@
-import {participationResult} from '../shared/participation.mjs';
+import {participationResult, validateImports} from '../shared/participation.mjs';
 import {assertContract, validateContract} from '../shared/validation.mjs';
 import {getEditableFields} from '../shared/domain.mjs';
 import {error, result, planUpdate} from '../shared/task-update.mjs';
@@ -29,7 +29,15 @@ function access(action) {
       if (rows[0][0] !== 'DASHBOARD-V1' || range.getFormulas().some(([formula]) => formula)) {
         return error('INTERNAL_ERROR');
       }
-      const stored = rows.slice(1).map(([json]) => JSON.parse(json));
+      let stored;
+      try {
+        stored = rows.slice(1).map(([json]) => JSON.parse(json));
+        for (const row of stored) {
+          if ('tournament' in row && (!row.imports?.length || !validateImports(row.tournament, row.imports))) {
+            return error('INTERNAL_ERROR');
+          }
+        }
+      } catch {return error('INTERNAL_ERROR');}
       const tournaments = stored.map(row => row.tournament ?? row);
       const body = {ok:true, data:{user, tournaments}};
       assertContract('dashboardResponse', body);
@@ -41,6 +49,8 @@ function access(action) {
         const json = JSON.stringify(imports ? {tournament, imports} : tournament);
         if (json.length > 49000) return error('INTERNAL_ERROR');
         const cell = sheet.getRange(index + 2, 1);
+        // Direct edits do not acquire the script lock. Detect changes since the snapshot.
+        if (cell.getFormula() || cell.getValue() !== rows[index + 1][0]) return error('VERSION_CONFLICT');
         cell.setValue(json);
         SpreadsheetApp.flush();
         return cell.getValue() === json ? response : error('TEMPORARILY_UNAVAILABLE');
