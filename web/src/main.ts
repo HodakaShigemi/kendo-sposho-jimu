@@ -1,6 +1,6 @@
 import './style.css';
 import {analyzeTournament, isPending, validateContract, type Task, type Tournament, type EditableField, type TaskState} from '../../shared/index.mjs';
-import {api, demo} from './api';
+import {api, demo, connection} from './api';
 import {registerPwa} from './pwa';
 
 function element<T extends HTMLElement = HTMLElement>(selector: string, parent: ParentNode = document): T {
@@ -12,7 +12,7 @@ const root = element('#kendo-compact-overview');
 const content = element('[data-content]');
 const live = element('[data-live]');
 const soundButton = element<HTMLButtonElement>('[data-action="sound"]');
-const scenarioSelect = element<HTMLSelectElement>('[data-demo-scenario]');
+const scenarioSelect = document.querySelector<HTMLSelectElement>('[data-demo-scenario]');
 const entities: Record<string, string> = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 const esc = (value: string) => value.replace(/[&<>"']/g, char => entities[char]);
 const statuses: TaskState[] = ['未着手', '対応中', '返答待ち', '完了', '対象外'];
@@ -118,7 +118,7 @@ async function load() {
     if (!result.body.ok) throw new Error(result.body.error.message);
     if (!validateContract('dashboardResponse', result.body).valid) throw new Error('受信した情報を確認できませんでした。');
     tournaments = result.body.data.tournaments; viewer = result.body.data.user.role === 'viewer';
-    element('[data-role]').textContent = '事務局（サンプル）';
+    element('[data-role]').textContent = result.body.data.user.displayName;
     soundButton.hidden = viewer;
     render();
   } catch (error) {
@@ -165,8 +165,10 @@ async function save() {
   try {
     const ref = {tournamentId: base.tournamentId, taskId: base.id};
     if (!navigator.onLine) throw new Error('通信できません。入力は保持しています。');
-    await demo.prepareSave(scenarioSelect.value, ref, request);
-    scenarioSelect.value = 'normal';
+    if (demo && scenarioSelect) {
+      await demo.prepareSave(scenarioSelect.value, ref, request);
+      scenarioSelect.value = 'normal';
+    }
     const result = await api.updateTask(ref, request);
     if (!result.body.ok) throw new Error(`${result.status === 409 ? '更新が競合しました。' : ''}${result.body.error.message}`);
     if (!validateContract('patchResponse', result.body).valid) throw new Error('保存結果を確認できませんでした。最新情報を確認してください。');
@@ -176,7 +178,7 @@ async function save() {
     closeEditor();
     const row = Array.from(content.querySelectorAll<HTMLDetailsElement>('details')).find(row => row.dataset.tournament === base.tournamentId && row.dataset.task === base.id);
     row?.querySelector<HTMLButtonElement>('[data-action="edit"]')?.focus();
-    announce(saved.changed && saved.stateChanged ? '状態を更新しました。対応ありがとうございます。' : saved.changed ? '概要を保存しました（モック）。' : '変更はありません。');
+    announce(saved.changed && saved.stateChanged ? '状態を更新しました。対応ありがとうございます。' : saved.changed ? (demo ? '概要を保存しました（モック）。' : '概要を保存しました。') : '変更はありません。');
     if (saved.changed && saved.stateChanged) giveFeedback();
   } catch (error) {
     displayError(errorMessage(error));
@@ -203,6 +205,14 @@ root.addEventListener('click', event => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
   if (!button || saving || loading) return;
   switch (button.dataset.action) {
+    case 'login': void login(); break;
+    case 'logout':
+      if (connection && canLeave()) {
+        connection.clear();
+        editor = null;
+        window.location.reload();
+      }
+      break;
     case 'sound': toggleSound(); break;
     case 'retry': void load(); break;
     case 'edit': openEditor(button); break;
@@ -214,7 +224,7 @@ root.addEventListener('click', event => {
       editor = null; selected = button.dataset.tournament ?? null; announce(''); render(); content.querySelector<HTMLElement>('button,summary')?.focus(); break;
     case 'load-failure':
       if (!canLeave()) return;
-      editor = null; demo.failLoad(); void load(); break;
+      editor = null; demo?.failLoad(); void load(); break;
   }
 });
 root.addEventListener('submit', event => {event.preventDefault(); void save();});
@@ -223,5 +233,27 @@ window.addEventListener('online', updateNetwork);
 window.addEventListener('offline', updateNetwork);
 window.addEventListener('beforeunload', event => {if (editor || saving) {event.preventDefault(); event.returnValue = '';}});
 updateNetwork();
-void registerPwa(element('[data-update]'));
-void load();
+async function login() {
+  if (!connection || saving || loading) return;
+  busy(true);
+  announce('Google の認証を待っています。');
+  try {
+    await connection.login();
+    element('[data-consent]').hidden = true;
+    element('[data-action="login"]').textContent = 'Google に再接続';
+    element('[data-action="logout"]').hidden = false;
+  } catch (error) {
+    announce(errorMessage(error));
+    return;
+  } finally {busy(false);}
+  announce('');
+  if (editor) await latest();
+  else {selected = null; await load();}
+}
+
+if (connection) {
+  window.addEventListener('pageshow', event => {if (event.persisted) window.location.reload();});
+} else if (scenarioSelect) {
+  void registerPwa(element('[data-update]'));
+  void load();
+}

@@ -10,12 +10,12 @@
 | --- | --- | --- |
 | Apps Script 版 | 大会一覧・詳細、概要更新、利用者の権限判定、更新競合の検出を実装 | `apps-script/` と本書の初期設定手順 |
 | PWA 向けの共通部分 | JSON Schema、業務判定、入力・整合性の検証、メモリ上のモックを実装 | [接続手順](contracts/README.md) |
-| 自動検証 | 42件の Node テスト、14件のブラウザテスト、型検査・ビルド、GitHub CI と main の必須チェック | [自動検証の運用](docs/automated-checks.md) |
+| 自動検証 | 46件の Node テスト、15件のブラウザテスト、型検査・ビルド、GitHub CI と main の必須チェック | [自動検証の運用](docs/automated-checks.md) |
 | PWA の骨組み | `web/` にモックで操作できる一覧・詳細・概要更新、Manifest・アイコン・静的ファイル用 Service Worker を実装 | [TASK-003](tasks/TASK-003-pwa-shell.md) |
-| PWA の実 API | 本番の認証・永続保存・外部配信は未実装 | [TASK-004](tasks/TASK-004-authenticated-api.md) |
+| PWA の実 API | [Google 接続版](docs/dashboard-api.md)の大会概要取得・更新をローカル実装。実環境は未検証 | [TASK-004](tasks/TASK-004-authenticated-api.md) |
 | 参加確認機能 | CSV 解析、名簿照合、取り込み確認・確定・再取得を共通モックで実装。参加確認の詳細は事務局全員が閲覧できる方針。PWA の取り込み画面に着手可。実保存は TASK-004 待ち | [参加確認の接続タスク](tasks/TASK-005-participation-integration.md) |
 
-Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA と Vite + TypeScript は採用済みです。開発者の個人アカウントの専用環境で、ローカルの Chrome から Apps Script API の認証・読み書き・競合拒否を確認しました。許可アカウント不一致時の実 API の拒否も確認済みです。専用 HTTPS ビルドを用意し、ローカル HTTPS では Google の応答を模擬して検証しました。AWS の認証付き検証サイトへ配信し、Google 側に生成元を登録済みです。PC のブラウザから AWS 検証サイトで Google 接続と連番更新を確認済みです。Android・iPhone 実機での確認は残っています。本番は団専用アカウントに限定します。[検証手順](docs/gas-probe.md)を参照してください。アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
+Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA と Vite + TypeScript は採用済みです。開発者の個人アカウントの専用環境で、ローカルの Chrome から Apps Script API の認証・読み書き・競合拒否を確認しました。許可アカウント不一致時の実 API の拒否も確認済みです。専用 HTTPS ビルドを用意し、ローカル HTTPS では Google の応答を模擬して検証しました。AWS の認証付き検証サイトへ配信し、Google 側に生成元を登録済みです。AWS 検証サイトで PC と iPhone の Safari から Google 接続と連番更新を確認済みです。Android の Chrome は未確認です。本番は団専用アカウントに限定します。[検証手順](docs/gas-probe.md)を参照してください。アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
 
 ## 開発の進め方
 
@@ -71,7 +71,7 @@ npm run test:browser
 
 ブラウザテストでは一時的なローカル HTTPS 証明書の生成に `openssl` コマンドを使います。検証専用の `npm run build:probe` と WebKit での追加確認は [接続検証の手順](docs/gas-probe.md) を参照してください。
 
-Chromium の320px幅の一覧、一覧と詳細、事務局の編集操作、Google 接続確認ページの模擬応答、保存失敗・競合・応答消失・通信断での入力保持、静的キャッシュ、編集中の新版待機を確認します。画面画像・失敗時の trace は `test-results/` に生成します。Android / iPhone の実機・ホーム画面追加・実ログイン・音や振動は TASK-007 で確認します。
+Chromium の320px幅の一覧、一覧と詳細、事務局の編集操作、Google 接続確認ページと大会概要の模擬応答・再認証、保存失敗・競合・応答消失・通信断での入力保持、静的キャッシュ、編集中の新版待機を確認します。画面画像・失敗時の trace は `test-results/` に生成します。Android / iPhone の実機・ホーム画面追加・実ログイン・音や振動は TASK-007 で確認します。
 
 Service Worker はビルドで列挙した画面・JS・CSS・アイコン・Manifest だけを保存し、API・ログイン・クエリー付き・Authorization 付きの要求を扱いません。サンプルの固定データはモックの JS に含みますが、入力や取得した業務データをストレージへ書き込みません。通信断で起動できるのは画面の枠だけで、取得・保存はエラーになります。
 
@@ -92,7 +92,7 @@ npm test
 
 共通部分だけを確認する場合は `npm run test:shared`。`npm test` は既存と共通部分の全件を `node --test tests/*.test.cjs` で実行します。スキーマ、前提の欠落・循環、再送、競合、権限、保存前後の失敗を検証します。使用例と各メソッドの戻り値は [接続手順](contracts/README.md) を参照してください。
 
-ローカルと GitHub CI では、共通部分と既存の Apps Script 版の代替サービスによるテストを確認しています。TASK-003 では PWA の型検査・ビルドと Chromium の画面テストを確認済みです。PWA 用の実認証・永続保存は未実装で、実端末の PWA 起動は未確認です。
+ローカルと GitHub CI では、共通部分と既存の Apps Script 版の代替サービスによるテストを確認しています。TASK-003 では PWA の型検査・ビルドと Chromium の画面テストを確認済みです。大会概要の Google 接続版は代替サービスで検証済みです。実環境での大会概要の保存と実端末の PWA 起動は未確認です。
 
 ## 自動検証
 

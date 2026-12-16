@@ -5,3 +5,6 @@ web/probe-dist/
 web/.generated/
 playwright-report/
 test-results/
+build/gas-api/
+web/connected-dist/
+build/dashboard-sample.tsv

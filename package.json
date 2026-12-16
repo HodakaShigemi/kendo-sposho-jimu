@@ -14,7 +14,10 @@
     "typecheck": "tsc --project web/tsconfig.json --noEmit",
     "build": "npm run generate:validators && vite build --config web/vite.config.mts && node scripts/build-service-worker.mjs",
     "preview": "vite preview --config web/vite.config.mts --host 127.0.0.1",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "build:gas": "node scripts/build-gas-api.mjs",
+    "build:connected": "npm run generate:validators && vite build --config web/vite.config.mts --mode connected",
+    "preview:connected": "vite preview --config web/vite.config.mts --host 127.0.0.1 --port 5174 --strictPort --outDir connected-dist"
   },
   "dependencies": {
     "ajv": "8.20.0",

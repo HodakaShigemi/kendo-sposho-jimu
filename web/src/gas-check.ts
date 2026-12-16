@@ -1,20 +1,4 @@
-// Separate probe entry. Google Identity Services issues a short-lived token in memory.
-interface TokenResponse {
-  access_token?: string;
-  error?: string;
-}
-interface OAuth {
-  initTokenClient(config: {
-    client_id: string;
-    scope: string;
-    include_granted_scopes: boolean;
-    callback: (response: TokenResponse) => void;
-    error_callback: () => void;
-  }): {requestAccessToken(): void};
-  hasGrantedAllScopes(response: TokenResponse, ...scopes: string[]): boolean;
-}
-declare const google: {accounts: {oauth2: OAuth}};
-const scopes = ['https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/spreadsheets'];
+import {requestToken} from './google-token';
 const client = document.querySelector<HTMLInputElement>('#client')!;
 const deployment = document.querySelector<HTMLInputElement>('#deployment')!;
 const login = document.querySelector<HTMLButtonElement>('#login')!;
@@ -63,25 +47,13 @@ login.onclick = () => {
   const current = ++session;
   controls(true);
   output.value = 'Google の認証を待っています。';
-  const failed = () => {
+  requestToken(client.value.trim()).then(value => {
+    if (current !== session) return;
+    token = value;
+    void check(false);
+  }, () => {
     if (current === session) end('接続できませんでした。アカウントと許可範囲を確認してください。');
-  };
-  try {
-    const oauth = google.accounts.oauth2;
-    oauth.initTokenClient({
-      client_id: client.value.trim(), scope: scopes.join(' '), include_granted_scopes: false,
-      error_callback: failed,
-      callback(response) {
-        if (current !== session) return;
-        if (!response.access_token || response.error || !oauth.hasGrantedAllScopes(response, ...scopes)) {
-          failed();
-          return;
-        }
-        token = response.access_token;
-        void check(false);
-      },
-    }).requestAccessToken();
-  } catch { failed(); }
+  });
 };
 
 class RevisionConflict extends Error {}

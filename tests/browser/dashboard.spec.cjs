@@ -134,7 +134,7 @@ test('installed worker caches only public shell; offline start does not load bus
     return requests.map(request => new URL(request.url).pathname + new URL(request.url).search);
   });
   expect(keys).toContain('/index.html');
-  expect(keys.some(path => /api|login|token/.test(path))).toBe(false);
+  expect(keys.some(path => /^\/(api|login)\b|[?&]token=/.test(path))).toBe(false);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', {name: '大会の準備'})).toBeVisible();

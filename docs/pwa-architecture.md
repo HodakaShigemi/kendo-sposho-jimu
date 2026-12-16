@@ -65,7 +65,7 @@ docs/          構成・接続・運用手順
 tasks/         開発タスクと確認結果
 ```
 
-`contracts/` と `shared/` は TASK-002 で実装した。利用方法は [共通部分の接続手順](../contracts/README.md) を参照する。TASK-003 で `web/` のモック画面・ビルド・静的ファイル用 Service Worker を実装した。実 API と本番配信は未実装。クラウド構成に依存せず、Node.js と Chromium で共通形式と画面を検証できる。
+`contracts/` と `shared/` は TASK-002 で実装した。利用方法は [共通部分の接続手順](../contracts/README.md) を参照する。TASK-003 で `web/` のモック画面・ビルド・静的ファイル用 Service Worker を実装した。TASK-004 の [Google 接続版](dashboard-api.md) は Apps Script API と Sheets を使うローカル検証用。HTTP キャッシュ制御とシート直接編集の対策を含めて本番構成は未確定。クラウド構成に依存せず、Node.js と Chromium で共通形式と画面を検証できる。
 
 B の保存データは、大会とその業務、参加確認の詳細、許可利用者、編集者の設定に分ける。大会・業務の順序は明示的な表示順として保持し、ID 順や期限順へ勝手に変えない。参加確認の詳細の分割方法とサイズ上限は TASK-005 で決める。
 

@@ -2,20 +2,10 @@ import fixture from '../contracts/fixtures/dashboard.valid.json' with {type: 'js
 import {assertContract, validateContract} from './validation.mjs';
 import {getEditableFields} from './domain.mjs';
 import {prepareParticipation, participationFields} from './participation.mjs';
+import {error, planUpdate} from './task-update.mjs';
 
-const failures = Object.freeze({
-  VALIDATION_ERROR: [400, '入力内容を確認してください。'],
-  UNAUTHENTICATED: [401, 'ログインしてください。'],
-  FORBIDDEN: [403, 'この操作を行う権限がありません。'],
-  NOT_FOUND: [404, '対象の業務が見つかりません。'],
-  VERSION_CONFLICT: [409, '別の画面で更新されています。入力を残したまま最新情報を確認してください。'],
-  TEMPORARILY_UNAVAILABLE: [503, '処理を完了できませんでした。最新情報を確認して再操作してください。'],
-  INTERNAL_ERROR: [500, 'データを処理できませんでした。']
-});
 const clone = value => structuredClone(value);
 const result = (status, body) => ({status, headers: {'Cache-Control': 'no-store'}, body: clone(body)});
-const error = code => result(failures[code][0], {ok: false, error: {code, message: failures[code][1]}});
-
 /** In-memory test adapter. setSession/failNext are test controls, not authenticated API methods. */
 export function createDashboardMock({tournaments = fixture.data.tournaments, user = fixture.data.user, allowed = true, now = () => new Date().toISOString()} = {}) {
   assertContract('dashboardResponse', {ok: true, data: {user: fixture.data.user, tournaments}});
@@ -64,33 +54,17 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
   async function updateTask(reference, request) {
     const denied = authorize();
     if (denied) return error(denied);
-    if (!validateContract('taskRef', reference).valid || !validateContract('patchRequest', request).valid) return error('VALIDATION_ERROR');
-    const tournament = records.find(item => item.id === reference.tournamentId);
-    const index = tournament?.tasks.findIndex(item => item.id === reference.taskId) ?? -1;
-    if (index < 0) return error('NOT_FOUND');
-    const current = tournament.tasks[index];
-    const fields = getEditableFields(current.source, 'editor');
-    if (Object.keys(request.changes).some(field => !fields.includes(field))) return error('VALIDATION_ERROR');
-    const changes = Object.fromEntries(Object.entries(request.changes).map(([key, value]) => [key, value.trim()]));
-    const candidate = {...current, ...changes};
-    if (!validateContract('task', candidate).valid) return error('VALIDATION_ERROR');
+    const planned = planUpdate(records, reference, request, now, newVersion);
+    if (!planned.body.ok) return planned;
     const failure = takeFailure('updateTask');
     if (failure && !failure.afterCommit) return error('TEMPORARILY_UNAVAILABLE');
-    const changed = Object.keys(changes).some(key => current[key] !== changes[key]);
-    if (changed && current.version !== request.version) return error('VERSION_CONFLICT');
-    const stateChanged = candidate.state !== current.state;
+    const {task, changed} = planned.body.data;
     if (changed) {
-      try {
-        candidate.updated = now();
-        assertContract('task', candidate);
-      } catch {return error('INTERNAL_ERROR');}
-      candidate.version = newVersion();
-      tournament.tasks[index] = clone(candidate);
+      const tournament = records.find(item => item.id === reference.tournamentId);
+      tournament.tasks[tournament.tasks.findIndex(item => item.id === reference.taskId)] = clone(task);
     }
-    if (failure?.afterCommit) return error('TEMPORARILY_UNAVAILABLE');
-    const body = {ok: true, data: {task: forClient(changed ? candidate : current), changed, stateChanged: changed && stateChanged}};
-    assertContract('patchResponse', body);
-    return result(200, body);
+    if (failure) return error('TEMPORARILY_UNAVAILABLE');
+    return result(200, planned.body);
   }
   // Only explicitly connected tasks accept imports. Never guess from a name or ID.
   function participationRequest(ref, action) {
