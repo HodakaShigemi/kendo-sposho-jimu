@@ -1,4 +1,4 @@
-// Dev-only entry. Google Identity Services issues a short-lived token in memory.
+// Separate probe entry. Google Identity Services issues a short-lived token in memory.
 interface TokenResponse {
   access_token?: string;
   error?: string;
@@ -14,9 +14,6 @@ interface OAuth {
   hasGrantedAllScopes(response: TokenResponse, ...scopes: string[]): boolean;
 }
 declare const google: {accounts: {oauth2: OAuth}};
-if (!import.meta.env.DEV || !['127.0.0.1', 'localhost'].includes(location.hostname)) {
-  throw new Error('ローカル検証専用です。');
-}
 const scopes = ['https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/spreadsheets'];
 const client = document.querySelector<HTMLInputElement>('#client')!;
 const deployment = document.querySelector<HTMLInputElement>('#deployment')!;
@@ -24,6 +21,14 @@ const login = document.querySelector<HTMLButtonElement>('#login')!;
 const read = document.querySelector<HTMLButtonElement>('#read')!;
 const write = document.querySelector<HTMLButtonElement>('#write')!;
 const output = document.querySelector<HTMLOutputElement>('#status')!;
+const allowed = import.meta.env.DEV
+  ? ['127.0.0.1', 'localhost'].includes(location.hostname)
+  : location.protocol === 'https:' && location.origin === import.meta.env.PROBE_ORIGIN;
+if (!allowed) {
+  output.value = '許可された検証用の URL から開いてください。';
+  throw new Error('検証用の生成元が一致しません。');
+}
+login.disabled = false;
 let token = '';
 let revision: number | undefined;
 let session = 0;
@@ -80,6 +85,7 @@ login.onclick = () => {
 };
 
 class RevisionConflict extends Error {}
+class AccountDenied extends Error {}
 
 async function run(action: 'read' | 'write', signal: AbortSignal): Promise<number> {
   const url = 'https://script.googleapis.com/v1/scripts/' + encodeURIComponent(deployment.value.trim()) + ':run';
@@ -94,6 +100,10 @@ async function run(action: 'read' | 'write', signal: AbortSignal): Promise<numbe
   if (!response.ok) throw new Error('HTTP ' + response.status);
   const operation = await response.json();
   const result = operation?.response?.result;
+  if (operation?.done === true && !operation.error && result?.ok === false &&
+      result.message === '検証用の Google アカウントで開いてください。') {
+    throw new AccountDenied();
+  }
   // Only this explicit rejection from Probe.gs guarantees no write took place.
   if (action === 'write' && operation?.done === true && !operation.error &&
       result?.ok === false && result.message === '連番が変わりました。もう一度読み込んでください。') {
@@ -128,6 +138,10 @@ async function check(update: boolean) {
     controls(false);
   } catch (error) {
     if (current !== session) return;
+    if (error instanceof AccountDenied) {
+      end('アカウントが一致しないためアクセスを拒否しました。検証用のアカウントで再接続してください。');
+      return;
+    }
     if (error instanceof RevisionConflict) {
       revision = undefined;
       output.value = '更新が競合したため保存しませんでした。「読み込み」で最新の連番を確認してください。';

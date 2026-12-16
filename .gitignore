@@ -1,6 +1,7 @@
 .clasp.json
 node_modules/
 web/dist/
+web/probe-dist/
 web/.generated/
 playwright-report/
 test-results/

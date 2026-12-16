@@ -23,6 +23,22 @@
 - 検証用の個人アカウントで連番と応答時間が表示されることを確認。2タブで同じ連番を読み、片方で更新する。書き込み後の別リクエストで同じ新しい連番を取得したときだけ成功を表示する。
 - もう片方から古い連番で更新すると競合が表示され、更新ボタンが無効になる。「読み込み」で連番が一度だけ増えたことと更新ボタンの復帰を確認する。応答が途切れた場合も再接続して結果を確認する。
 - 別アカウントの取得・更新を拒否することを確認する。記録には連番、所要時間、成否だけを残す。
-- ローカル検証後に専用 HTTPS 環境とスマートフォンで OAuth の往復を確認する。現行の検証画面は開発時のループバック接続に限定しているため、別途検証専用の配信設定と OAuth 生成元の登録が必要。通常の AWS モック用ビルドは検証ページを含まない。
+- ローカル検証後に専用 HTTPS 環境とスマートフォンで OAuth の往復を確認する。通常の AWS モック用ビルドは検証ページを含まない。
+
+## HTTPS 検証用のビルドと実機確認
+
+1. 通常のモックや本番から独立した、検証者だけが開ける HTTPS の配信先を用意する。検証用 OAuth クライアントの承認済み JavaScript 生成元にその生成元を登録する。テストユーザーと API 実行者の範囲は広げない。
+2. 次の例のホストを置き換えて実行する。生成元にパスや末尾のスラッシュを含めない。
+
+   ```sh
+   PROBE_ORIGIN=https://probe.example.invalid npm run build:probe
+   ```
+
+3. `web/probe-dist/` の中身だけを専用サイトのルートに配置する。HTTPS と `Cache-Control: no-store` を使い、Service Worker の管理対象から外す。ビルドにはアカウント、クライアント ID、デプロイ ID を埋め込まない。生成元の照合は誤配信対策であり、閲覧者の認証は配信側で行う。
+4. Android の Chrome と iOS の Safari で `/gas-check.html` を開く。上の確認操作に加え、認証画面から戻れること、キャンセル後の再接続、接続終了後の操作禁止を確認する。検証後は検証専用の配信と不要な生成元登録を解除する。
+
+### 自動検証の範囲
+
+`npm run build` 後に `npm run test:browser` を実行する。追加の WebKit 確認は `npx playwright install webkit` の後に `npm run test:browser -- --browser=webkit gas-check.spec.cjs` で行う。HTTPS テストは一時証明書とループバック上の異なる2ポートを使う。証明書の検証を省略するのは模擬応答を使うテスト内だけ。実 OAuth、公開証明書の信頼性、実機の動作は別に確認する。
 
 [Apps Script API の要件](https://developers.google.com/apps-script/api/how-tos/execute?hl=ja)・[scripts.run](https://developers.google.com/apps-script/api/reference/rest/v1/scripts/run)・[Google Identity Services](https://developers.google.com/identity/oauth2/web/guides/use-token-model)

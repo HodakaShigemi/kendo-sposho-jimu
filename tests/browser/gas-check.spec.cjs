@@ -1,7 +1,10 @@
 const {test, expect} = require('@playwright/test');
-const {existsSync} = require('node:fs');
+const {existsSync, readFileSync, readdirSync} = require('node:fs');
+const {execFileSync} = require('node:child_process');
+const {createServer} = require('node:https');
+const {once} = require('node:events');
 
-async function connect(page, responses) {
+async function connect(page, responses, origin = 'http://127.0.0.1:5174') {
   const requests = [];
   await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
     contentType: 'text/javascript',
@@ -24,12 +27,63 @@ async function connect(page, responses) {
     await route.fulfill({headers: {'access-control-allow-origin': '*'},
       json: typeof next === 'number' ? {done:true, response:{result:{ok:true, revision:next}}} : next});
   });
-  await page.goto('http://127.0.0.1:5174/gas-check.html');
+  await page.goto(origin + '/gas-check.html');
   await page.fill('#client', 'sample.apps.googleusercontent.com');
   await page.fill('#deployment', 'sample');
   await page.click('#login');
   return requests;
 }
+
+test.describe('isolated HTTPS probe', () => {
+  test.use({ignoreHTTPSErrors:true, viewport:{width:375, height:812}, isMobile:true, hasTouch:true});
+
+  test('uses only its configured origin and stops on denied access', async ({page}, testInfo) => {
+    const dir = testInfo.outputPath('probe');
+    const cert = execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+      '-keyout', '-', '-days', '1', '-subj', '/CN=localhost'], {stdio:['ignore','pipe','ignore']});
+    const files = new Map();
+    const serve = () => createServer({key:cert, cert}, (req, res) => {
+      if (!files.has(req.url)) return res.writeHead(404).end();
+      res.writeHead(200, {'Content-Type':req.url.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8',
+        'Cache-Control':'no-store'}).end(files.get(req.url));
+    }).listen(0, '127.0.0.1');
+    const servers = [serve(), serve()];
+    try {
+      await Promise.all(servers.map(server => once(server, 'listening')));
+      const [origin, other] = servers.map(server => 'https://127.0.0.1:' + server.address().port);
+      execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build',
+        '--config', 'web/vite.probe.config.mts', '--outDir', dir], {
+        env:{...process.env, PROBE_ORIGIN:origin},
+      });
+      expect(readdirSync(dir).sort()).toEqual(['assets', 'gas-check.html']);
+      files.set('/gas-check.html', readFileSync(dir + '/gas-check.html'));
+      for (const file of readdirSync(dir + '/assets')) {
+        files.set('/assets/' + file, readFileSync(dir + '/assets/' + file));
+      }
+      const denied = {done:true, response:{result:{ok:false, message:'検証用の Google アカウントで開いてください。'}}};
+      const calls = await connect(page, [denied, 2, denied], origin);
+      const status = page.locator('#status');
+      await expect(status).toContainText('アクセスを拒否');
+      await expect(page.locator('#write')).toBeDisabled();
+      await page.click('#login');
+      await expect(status).toContainText('連番 2');
+      await page.click('#write');
+      await expect(status).toContainText('アクセスを拒否');
+      await expect(page.locator('#read')).toBeDisabled();
+      await expect(page.locator('#write')).toBeDisabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.goto(other + '/gas-check.html');
+      await expect(status).toContainText('許可された検証用');
+      await expect(page.locator('#login')).toBeDisabled();
+      expect(calls).toEqual([{action:'read'}, {action:'read'}, {action:'write', revision:2}]);
+    } finally {
+      for (const server of servers) {
+        server.close();
+        server.closeAllConnections();
+      }
+    }
+  });
+});
 
 test('probe reads back the written value and clears local authorization', async ({page}) => {
   expect(existsSync('web/dist/gas-check.html')).toBe(false);

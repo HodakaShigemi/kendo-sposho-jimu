@@ -9,6 +9,7 @@
     "test": "node --test tests/*.test.cjs",
     "test:shared": "node --test tests/contracts.test.cjs tests/shared.test.cjs",
     "dev": "npm run generate:validators && vite --config web/vite.config.mts",
+    "build:probe": "vite build --config web/vite.probe.config.mts",
     "generate:validators": "node scripts/generate-validators.mjs",
     "typecheck": "tsc --project web/tsconfig.json --noEmit",
     "build": "npm run generate:validators && vite build --config web/vite.config.mts && node scripts/build-service-worker.mjs",
