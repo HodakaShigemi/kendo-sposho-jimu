@@ -32,3 +32,9 @@
 - 検証専用ビルドを通常配信から分離。ローカル HTTPS、375px 幅のタッチ操作設定で許可生成元と別ポートの拒否、アカウント不一致時の読み書き停止を検証。Google 応答は模擬。外部配信や OAuth 登録の追加は行っていない。
 - npm ci --ignore-scripts、Node 41件、型検査、通常・検証用ビルド、Chromium 14件、WebKit の接続確認4件が合格。WebKit は手元の追加確認で CI 対象外。
 - 残る確認は専用 HTTPS 配信先の選定と実 OAuth、Android・iOS 実機、許可外の別アカウントでの実ログイン拒否。検証に使える端末と別アカウントが必要。手順は [接続検証](../docs/gas-probe.md) を参照。本番切り替え時は団専用アカウントで再検証する。
+
+## AWS 検証環境の準備
+
+- 専用スタックと配信スクリプト、手順、閲覧認証の代替テストを追加。Node 42件、型検査、両ビルド成功。Chromium は初回に1件が ID 入力エラーで失敗、変更なしの再実行で14件合格。再現性は要観察。
+- portfolio の再認証後、専用スタック tournament-dashboard-probe の CREATE_COMPLETE と S3 の公開ブロック全項目有効・非公開ポリシーを確認した。CloudFront 経由で HTML と JS はそれぞれ未認証 401、認証後 200、no-store、ビルドとのバイト一致を確認。Google OAuth クライアントに検証用の HTTPS 生成元を追加し、保存完了を確認した。
+- Chrome 自動操作で Basic 認証ダイアログを開けず、配信先での実 OAuth とシート接続は未確認。実機と許可外アカウントの確認も残る。初回配信を行った Mac の ~/.config/tournament-dashboard-probe/ に接続情報を保管。再配信・撤去は docs/gas-probe.md を参照。

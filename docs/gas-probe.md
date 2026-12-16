@@ -42,3 +42,12 @@
 `npm run build` 後に `npm run test:browser` を実行する。追加の WebKit 確認は `npx playwright install webkit` の後に `npm run test:browser -- --browser=webkit gas-check.spec.cjs` で行う。HTTPS テストは一時証明書とループバック上の異なる2ポートを使う。証明書の検証を省略するのは模擬応答を使うテスト内だけ。実 OAuth、公開証明書の信頼性、実機の動作は別に確認する。
 
 [Apps Script API の要件](https://developers.google.com/apps-script/api/how-tos/execute?hl=ja)・[scripts.run](https://developers.google.com/apps-script/api/reference/rest/v1/scripts/run)・[Google Identity Services](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
+
+## AWS 検証サイトの運用
+
+既存モックと別の CloudFormation スタック `tournament-dashboard-probe` を portfolio の us-west-2 に作成する。料金は S3、CloudFront、CloudFront Functions の使用量に応じて発生し得る。スタックは非公開の S3、専用の CloudFront と OAC、閲覧要求を認証する関数を含む。配信の Basic 認証は Google の認可とは別に行う。
+
+1. 既存モックと同じ AWS アカウントへの接続を確認する。SSO 期限切れの場合は `aws sso login --profile portfolio` を実行する。
+2. README のテスト・型検査・通常ビルド・ブラウザ確認後、ルートで `node scripts/publish-aws-probe.mjs` を実行する。初回に利用者名 `probe` のランダムなパスワードをローカルの `~/.config/tournament-dashboard-probe/password` に生成する。パスワードをソースや共有文書に転載しない。ファイルを失うと次回配信時に新しいパスワードに切り替わる。
+3. スクリプトは専用生成元で再ビルドし、HTML と JS だけを配置する。各 URL で未認証時の 401、認証後の 200、no-store、ファイル内容の一致を検査する。失敗時はスタック状態を確認し、配信反映後に再実行する。正常終了後、出力 URL の生成元を Google 側で登録し、上の実機確認を行う。
+4. 終了時は検証用の OAuth 生成元を解除し、専用スタックの ProbeBucket を確認した上で空にして専用スタックを削除する。モック用スタックは対象外。

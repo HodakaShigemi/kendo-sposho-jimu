@@ -1,0 +1,160 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Private HTTPS Apps Script probe. No dashboard data.",
+  "Resources": {
+    "ProbeBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "OwnershipControls": {
+          "Rules": [
+            {
+              "ObjectOwnership": "BucketOwnerEnforced"
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "IgnorePublicAcls": true,
+          "BlockPublicPolicy": true,
+          "RestrictPublicBuckets": true
+        }
+      }
+    },
+    "ProbeOriginAccess": {
+      "Type": "AWS::CloudFront::OriginAccessControl",
+      "Properties": {
+        "OriginAccessControlConfig": {
+          "Name": {
+            "Ref": "AWS::StackName"
+          },
+          "OriginAccessControlOriginType": "s3",
+          "SigningBehavior": "always",
+          "SigningProtocol": "sigv4"
+        }
+      }
+    },
+    "ProbeDistribution": {
+      "Type": "AWS::CloudFront::Distribution",
+      "Properties": {
+        "DistributionConfig": {
+          "Enabled": true,
+          "Comment": "Private Google connection probe",
+          "DefaultRootObject": "gas-check.html",
+          "HttpVersion": "http2and3",
+          "IPV6Enabled": true,
+          "PriceClass": "PriceClass_100",
+          "Origins": [
+            {
+              "Id": "private-probe-bucket",
+              "DomainName": {
+                "Fn::GetAtt": [
+                  "ProbeBucket",
+                  "RegionalDomainName"
+                ]
+              },
+              "OriginAccessControlId": {
+                "Fn::GetAtt": [
+                  "ProbeOriginAccess",
+                  "Id"
+                ]
+              },
+              "S3OriginConfig": {
+                "OriginAccessIdentity": ""
+              }
+            }
+          ],
+          "DefaultCacheBehavior": {
+            "TargetOriginId": "private-probe-bucket",
+            "ViewerProtocolPolicy": "https-only",
+            "AllowedMethods": [
+              "GET",
+              "HEAD"
+            ],
+            "Compress": true,
+            "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+            "FunctionAssociations": [
+              {
+                "EventType": "viewer-request",
+                "FunctionARN": {
+                  "Fn::GetAtt": [
+                    "ProbeGate",
+                    "FunctionMetadata.FunctionARN"
+                  ]
+                }
+              }
+            ]
+          },
+          "ViewerCertificate": {
+            "CloudFrontDefaultCertificate": true
+          }
+        }
+      }
+    },
+    "ProbeBucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "ProbeBucket"
+        },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "ReadOnlyFromProbeDistribution",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudfront.amazonaws.com"
+              },
+              "Action": "s3:GetObject",
+              "Resource": {
+                "Fn::Sub": "${ProbeBucket.Arn}/*"
+              },
+              "Condition": {
+                "StringEquals": {
+                  "AWS:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${ProbeDistribution}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ProbeGate": {
+      "Type": "AWS::CloudFront::Function",
+      "Properties": {
+        "Name": {
+          "Ref": "AWS::StackName"
+        },
+        "AutoPublish": true,
+        "FunctionConfig": {
+          "Comment": "Require authentication on every probe request",
+          "Runtime": "cloudfront-js-2.0"
+        },
+        "FunctionCode": {
+          "Fn::Sub": "var crypto = require('crypto');\nfunction handler(event) {\n  var request = event.request;\n  var auth = request.headers.authorization;\n  if (!auth || crypto.createHash('sha256').update(auth.value).digest('hex') !== '${HeaderDigest}') {\n    return {statusCode:401,headers:{\n      'www-authenticate':{value:'Basic realm=\"Private probe\"'},\n      'cache-control':{value:'no-store'}\n    }};\n  }\n  delete request.headers.authorization;\n  return request;\n}"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ProbeBucket": {
+      "Value": {
+        "Ref": "ProbeBucket"
+      }
+    },
+    "ProbeUrl": {
+      "Value": {
+        "Fn::Sub": "https://${ProbeDistribution.DomainName}/"
+      }
+    }
+  },
+  "Parameters": {
+    "HeaderDigest": {
+      "Type": "String",
+      "AllowedPattern": "[0-9a-f]{64}",
+      "NoEcho": true
+    }
+  }
+}
