@@ -13,9 +13,9 @@
 | 自動検証 | 41件の Node テスト、12件のブラウザテスト、型検査・ビルド、GitHub CI と main の必須チェック | [自動検証の運用](docs/automated-checks.md) |
 | PWA の骨組み | `web/` にモックで操作できる一覧・詳細・概要更新、Manifest・アイコン・静的ファイル用 Service Worker を実装 | [TASK-003](tasks/TASK-003-pwa-shell.md) |
 | PWA の実 API | 本番の認証・永続保存・外部配信は未実装 | [TASK-004](tasks/TASK-004-authenticated-api.md) |
-| 参加確認機能 | CSV 解析、名簿照合、取り込み確認・確定・再取得を共通モックで実装。PWA の取り込み画面と実保存は共有範囲・保存先の決定待ち | [参加確認の接続タスク](tasks/TASK-005-participation-integration.md) |
+| 参加確認機能 | CSV 解析、名簿照合、取り込み確認・確定・再取得を共通モックで実装。参加確認の詳細は事務局全員が閲覧できる方針。PWA の取り込み画面に着手可。実保存は TASK-004 待ち | [参加確認の接続タスク](tasks/TASK-005-participation-integration.md) |
 
-Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA と Vite + TypeScript は採用済みです。現在は団専用 Google アカウントで Apps Script API とスプレッドシートに接続する案を検証しています。[検証手順](docs/gas-probe.md)アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
+Apps Script 版は既存の保存・通信処理を使い、`shared/` のモジュールにはまだ切り替えていません。PWA と Vite + TypeScript は採用済みです。初回は開発者の個人アカウントに専用環境を作り、Apps Script API との接続を検証します。本番は団専用アカウントに限定します。[検証手順](docs/gas-probe.md)を参照してください。アプリの権限と、公開コードリポジトリの閲覧権限は別に扱います。
 
 ## 開発の進め方
 

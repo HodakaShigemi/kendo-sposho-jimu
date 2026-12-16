@@ -13,6 +13,7 @@
 ## 結果・引き継ぎ
 
 - [検証手順](../docs/gas-probe.md) と開発用の接続画面を追加。Google Identity Services のアクセストークンで scripts.run を呼び、専用シートの連番を読み、更新後の別リクエストと照合する。入力した ID やトークンを永続保存しない。
-- 既存の試用版デプロイを確認。団アカウント所有の検証用プロジェクトと OAuth クライアント、API 実行用デプロイの組み合わせは未確認。既存環境への書き込みは未実施。
-- npm ci --ignore-scripts、npm test（41件）、npm run typecheck、npm run build、npm run test:browser（12件）成功。Google 応答を代替し、書き込みと別リクエストによる再取得、結果不一致、実行エラー、接続終了を検証。
-- 残りは検証先の決定、団アカウントでの OAuth 同意、実シートの読み書きと競合、所要時間、HTTPS 環境と実機での往復。成功を確認してから TASK-004 の接続方式を確定する。
+- 2026年12月16日、開発者の個人アカウントに検証用の標準 Cloud プロジェクト、スタンドアロン Apps Script、スプレッドシートを新規作成。Apps Script API を有効化し、検証用のコードとスクリプトプロパティ2件を設定。シートの A1 が指定文字列、B1 が数値の 0 であることを Google Sheets で確認した。既存試用版・本番設定は変更していない。
+- 接続確認画面の案内を検証用アカウントに変更。npm ci --ignore-scripts、npm test（41件）、npm run typecheck、npm run build、npm run test:browser（12件）成功。ブラウザテストの Google 応答は代替。
+- Google API サービスのユーザーデータに関するポリシーへの同意を確認中。OAuth 同意画面の設定が完了するまで Apps Script と標準 Cloud プロジェクトを関連付けられないことを確認した。
+- 残りは関連付け、テストユーザーと OAuth クライアントの登録、本人限定 API デプロイ、実認可・読み書き・競合・応答時間と HTTPS・実機での確認。検証結果を TASK-004 に引き継ぐ。本番切り替え時は団専用アカウントで再検証する。
