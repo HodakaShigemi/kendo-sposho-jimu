@@ -9,7 +9,7 @@ test('Google dashboard requires login, preserves drafts across 401 and confirms 
     VITE_GOOGLE_CLIENT_ID:'example.apps.googleusercontent.com', VITE_GAS_DEPLOYMENT_ID:'test-deployment'}});
   await page.route('http://127.0.0.1:4173/**', route => {
     const path = new URL(route.request().url()).pathname;
-    if (!/^\/(connected\.html|assets\/[\w-]+\.(js|css))$/.test(path)) return route.abort();
+    if (!/^\/(connected\.html|connected\.webmanifest|connected\/icons\/[\w-]+\.png|assets\/[\w-]+\.(js|css))$/.test(path)) return route.abort();
     return route.fulfill({path:dir+path});
   });
   await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
@@ -48,6 +48,20 @@ test('Google dashboard requires login, preserves drafts across 401 and confirms 
     }}}});
   });
   await page.goto('/connected.html');
+  const manifestLink = page.locator('link[rel=manifest]');
+  await expect(manifestLink).toHaveAttribute('crossorigin','use-credentials');
+  const manifest = await page.evaluate(async () => {
+    const app = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+    const icons = [...app.icons.map(i=>i.src), document.querySelector('link[rel=apple-touch-icon]').href];
+    for (const src of icons) {
+      const icon = new Image();
+      icon.src = src;
+      await icon.decode();
+    }
+    return app;
+  });
+  expect(manifest).toMatchObject({start_url:'/connected.html',id:'/connected.html',display:'standalone'});
+  expect(manifest.name).toContain('検証');
   await expect(page.locator('.kd-demo, .kd-tournament')).toHaveCount(0);
   expect(calls).toEqual([]);
   await page.click('[data-action="login"]');
