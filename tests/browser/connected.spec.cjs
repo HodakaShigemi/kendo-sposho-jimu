@@ -19,9 +19,11 @@ test('Google dashboard requires login, preserves drafts across 401 and confirms 
     }}}`,
   }));
   const calls = [];
+  const {createDashboardMock} = await import('../../shared/index.mjs');
+  const service = createDashboardMock().participation;
   const task = fixture.data.tournaments[0].tasks[2];
   const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,cache-control,pragma'};
-  await page.route('https://script.googleapis.com/**', route => {
+  await page.route('https://script.googleapis.com/**', async route => {
     const req = route.request();
     if (req.method()==='OPTIONS') return route.fulfill({headers});
     expect(req.url()).toBe('https://script.googleapis.com/v1/scripts/test-deployment:run');
@@ -30,6 +32,11 @@ test('Google dashboard requires login, preserves drafts across 401 and confirms 
     calls.push(data.function);
     expect(data.devMode).toBe(false);
     let body = fixture;
+    if (data.function === 'dashboardParticipation') {
+      const [operation,ref,input] = data.parameters;
+      expect(ref).toEqual({tournamentId:'newyear',taskId:'attendance'});
+      body = (await service[operation](ref,input)).body;
+    }
     if (data.function==='dashboardPatch') {
       expect(data.parameters).toEqual([{tournamentId:'winter',taskId:'equipment'},
         {version:task.version,changes:{summary:'変更内容'}}]);
@@ -58,6 +65,21 @@ test('Google dashboard requires login, preserves drafts across 401 and confirms 
   await expect(page.locator('[data-live]')).toHaveText('概要を保存しました。');
   await expect(row).toContainText('変更内容');
   expect(calls).toEqual(['dashboardRead','dashboardPatch','dashboardRead','dashboardPatch']);
+  const attendance = page.locator('details[data-tournament=newyear]');
+  await attendance.locator('summary').click();
+  await attendance.locator('[data-action=participation]').click();
+  await page.getByLabel(/対象者名簿/).fill('仮名A');
+  await page.locator('input[type=file]').setInputFiles({name:'demo.csv',mimeType:'text/csv',
+    buffer:Buffer.from('大会\n日程,仮名A\n1/16,○\nコメント,非公開')});
+  await page.locator('#date').selectOption({index:1});
+  await page.click('#preview');
+  await page.click('#confirm');
+  await expect(attendance).toContainText('○ 1人');
+  await expect(page.locator('body')).not.toContainText('非公開');
+  await attendance.locator('[data-action=participation]').click();
+  await expect(page.locator('#saved')).toContainText('非公開');
+  await page.click('#dismiss');
+  await expect(page.locator('[data-cache]')).toContainText('dashboardParticipation · HTTP 200');
   await page.click('[data-action="logout"]');
   await expect(page.locator('.kd-tournament')).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain('fake');

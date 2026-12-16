@@ -16,7 +16,7 @@
       {
         "id": "newyear", "name": "新春剣道大会（サンプル）", "date": "2028-01-16", "place": "総合体育館（仮）",
         "tasks": [
-          {"id": "attendance", "tournamentId": "newyear", "name": "参加確認", "state": "未着手", "summary": "対象者と回答期限を決める", "next": "参加確認の案内を用意する", "owner": "事務局", "waiting": "", "due": "", "dependsOn": [], "updated": "", "version": "sample-newyear-r1", "source": "manual", "editableFields": ["state", "summary", "next", "owner", "waiting", "due"]}
+          {"id": "attendance", "tournamentId": "newyear", "name": "参加確認", "state": "未着手", "summary": "対象者と回答期限を決める", "next": "参加確認の案内を用意する", "owner": "事務局", "waiting": "", "due": "", "dependsOn": [], "updated": "", "version": "sample-newyear-r1", "source": "participation", "editableFields": ["owner", "due"]}
         ]
       }
     ]

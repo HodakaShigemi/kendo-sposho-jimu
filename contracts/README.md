@@ -111,18 +111,18 @@ console.log(saved.status, saved.body);
 
 別チャット「大会参加確認の実装（調整さんCSV連携）」の `outputs/participation/core.js` から CSV 解析、照合候補、対応づけ検証、回答の展開を [chouseisan.mjs](../shared/chouseisan.mjs) へ移植した。試作の localStorage と氏名を含む概要出力は使わない。仮名の実行例は [テスト](../tests/participation.test.cjs) を参照。単独実行は `node --test tests/participation.test.cjs`。
 
-`createDashboardMock({tournaments}).participation` は [ParticipationService](../shared/index.d.mts) を実装する。対象業務に `source: 'participation'`、編集可能項目に担当・期限を指定する。通常のデモは手入力のまま。モックの呼び出しは団アカウントに限定している。
+`createDashboardMock({tournaments}).participation` は [ParticipationService](../shared/index.d.mts) を実装する。対象業務に `source: 'participation'`、編集可能項目に担当・期限を指定する。通常のデモでは新春大会が取り込み対象で、冬季大会は手入力。モックの呼び出しは団アカウントに限定している。
 
 - `preview(ref, input)` は CSV 文字列、0始まりの日程番号、団員の ID と名前の配列、回答欄ごとの対応づけを受け取る。兄弟は複数 ID、対象外は空の ID 配列と `ignore: true` を渡す。照合候補は人が確認する。プレビューは `lastImportedAt` が空で、既存データを更新しない。
 - `confirm(ref, {...input, version: summary.version})` は同じ入力を再検証・再集計し、担当・期限を保持して概要と結果をメモリ上で更新する。入力を変更したら再度プレビューする。版が古く変更が異なる場合は409。同じ確定内容の再送は変更なし。確定前後の失敗は `failNext('confirmParticipation', {afterCommit: false})` または `true` で再現できる。
 - `get(ref)` は業務と集計を返す。初回確定前は集計が null。再取り込みで以前の回答を置き換える。△や未回答が残れば返答待ち、解消後は最終確認まで対応中とする。氏名・コメントは応答に含めない。モック内部の回答はインスタンスの破棄で消える。
-- TASK-005 の詳細取得は一覧と分離する。団専用アカウントでログインした事務局全員が、参加確認の詳細画面で個人別出欠・未回答者名・コメント原文を閲覧できる。共通の大会一覧には集計と業務概要だけを返し、回答者名・未回答者名・コメント原文を含めない。
+- TASK-005 の `detail(ref)` は業務と、確定した日程・団員別の回答（初回確定前は null）を返す。一覧と分離している。団専用アカウントでログインした事務局全員が、参加確認の詳細画面で個人別出欠・未回答者名・コメント原文を閲覧できる。共通の大会一覧には集計と業務概要だけを返し、回答者名・未回答者名・コメント原文を含めない。
 
 ## 後続で確認すること
 
 - TASK-003：`web/` にブラウザ向けの接続・画面・PWA ビルドを実装済み。`shared/index.d.mts` は TypeScript の境界型で、実行時の正当性は共通検証が確認する。`scripts/generate-validators.mjs` で Ajv の standalone 検証関数を生成し、Vite の alias で `schema-validators.mjs` だけを置き換える。整合性の検証は共通のまま使う。Node と生成関数の一致、`unsafe-eval` なしの CSP で Chromium の起動を確認済み。手順は [README](../README.md#pwa-モック版を動かす)。[Ajv standalone](https://ajv.js.org/standalone.html)
 - TASK-004：[大会概要の接続版](../docs/dashboard-api.md) は scripts.run の結果に共通応答を格納する。HTTP ヘッダーと直接編集対策は確認待ち。モックの `setSession` / `failNext` を実 API に公開しない。
-- TASK-005：個別機能の成果物と接続し、サーバー側で参加確認の人数・概要を確定する。
+- TASK-005：個別機能を接続し、検証用サーバーで人数と概要の確定を確認済み。
 - TASK-006：この npm 手順を使う CI を追加し、GitHub 上の3環境で30件すべて合格。公開化後に main のPRと3つのチェックを必須にした。[自動検証の運用](../docs/automated-checks.md) を参照する。
 - TASK-007：Android / iPhone のホーム画面追加と実アカウントでの確認。
 

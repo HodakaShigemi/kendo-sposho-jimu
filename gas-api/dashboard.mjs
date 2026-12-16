@@ -1,4 +1,5 @@
-import {assertContract} from '../shared/validation.mjs';
+import {participationResult} from '../shared/participation.mjs';
+import {assertContract, validateContract} from '../shared/validation.mjs';
 import {getEditableFields} from '../shared/domain.mjs';
 import {error, result, planUpdate} from '../shared/task-update.mjs';
 
@@ -28,13 +29,23 @@ function access(action) {
       if (rows[0][0] !== 'DASHBOARD-V1' || range.getFormulas().some(([formula]) => formula)) {
         return error('INTERNAL_ERROR');
       }
-      const tournaments = rows.slice(1).map(([json]) => JSON.parse(json));
+      const stored = rows.slice(1).map(([json]) => JSON.parse(json));
+      const tournaments = stored.map(row => row.tournament ?? row);
       const body = {ok:true, data:{user, tournaments}};
       assertContract('dashboardResponse', body);
       for (const tournament of tournaments) {
         for (const task of tournament.tasks) task.editableFields = getEditableFields(task.source, user.role);
       }
-      return action(sheet, body);
+      function commit(index, response, imports = stored[index].imports) {
+        const tournament = tournaments[index];
+        const json = JSON.stringify(imports ? {tournament, imports} : tournament);
+        if (json.length > 49000) return error('INTERNAL_ERROR');
+        const cell = sheet.getRange(index + 2, 1);
+        cell.setValue(json);
+        SpreadsheetApp.flush();
+        return cell.getValue() === json ? response : error('TEMPORARILY_UNAVAILABLE');
+      }
+      return action(body, stored, commit);
     } finally {
       lock.releaseLock();
     }
@@ -45,24 +56,33 @@ function access(action) {
 }
 
 export function load() {
-  return access((_sheet, body) => result(200, body));
+  return access(body => result(200, body));
 }
 
 export function update(ref, request) {
-  return access((sheet, body) => {
+  return access((body, _stored, commit) => {
     const records = body.data.tournaments;
     const planned = planUpdate(records, ref, request, () => new Date().toISOString(), () => Utilities.getUuid());
     if (!planned.body.ok || !planned.body.data.changed) return planned;
     const index = records.findIndex(item => item.id === ref.tournamentId);
     const tasks = records[index].tasks;
     tasks[tasks.findIndex(task => task.id === ref.taskId)] = planned.body.data.task;
-    // Replace a tournament and its task version atomically in one non-formula cell.
-    const json = JSON.stringify(records[index]);
-    if (json.length > 49000) return error('INTERNAL_ERROR');
-    const cell = sheet.getRange(index + 2, 1);
-    cell.setValue(json);
-    SpreadsheetApp.flush();
-    if (cell.getValue() !== json) return error('TEMPORARILY_UNAVAILABLE');
-    return planned;
+    return commit(index, planned);
+  });
+}
+
+export function participation(operation, ref, request) {
+  return access((body, stored, commit) => {
+    if (!validateContract('taskRef', ref).valid) return error('VALIDATION_ERROR');
+    const index = body.data.tournaments.findIndex(t => t.id === ref.tournamentId);
+    const task = body.data.tournaments[index]?.tasks.find(t => t.id === ref.taskId);
+    if (task?.source !== 'participation') return error('NOT_FOUND');
+    const imports = stored[index].imports ?? [];
+    const saved = imports.find(item => item.summary.taskId === task.id);
+    const plan = participationResult(task, saved, operation, request,
+      () => new Date().toISOString(), () => Utilities.getUuid());
+    if (!plan.save) return plan;
+    Object.assign(task, plan.response.body.data.task);
+    return commit(index, plan.response, [...imports.filter(item => item !== saved), plan.save]);
   });
 }

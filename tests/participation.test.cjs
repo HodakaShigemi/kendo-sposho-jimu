@@ -116,7 +116,7 @@ test('mock limits participation operations to connected tasks and authorized edi
   assert.equal((await api.participation.preview({...ref, taskId: 'team'}, input)).status, 404);
   for (const [user, status] of [[{uid: 'viewer', displayName: '閲覧', role: 'viewer'}, 403], [null, 401]]) {
     api.setSession({user});
-    for (const method of ['preview', 'confirm', 'get']) {
+    for (const method of ['preview', 'confirm', 'get', 'detail']) {
       assert.equal((await api.participation[method](ref, input)).status, status);
     }
   }

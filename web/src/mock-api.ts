@@ -1,4 +1,4 @@
-import {createDashboardMock, type DashboardApi, type TaskRef, type PatchRequest} from '../../shared/index.mjs';
+import {createDashboardMock, type ParticipationService, type DashboardApi, type TaskRef, type PatchRequest} from '../../shared/index.mjs';
 
 const mock = createDashboardMock();
 async function connected() {
@@ -27,4 +27,10 @@ export const demo = {
       if (!result.body.ok) throw new Error(result.body.error.message);
     }
   },
+};
+export const participation:ParticipationService = {
+  async detail(ref) {await connected(); return mock.participation.detail(ref);},
+  async get(ref) {await connected(); return mock.participation.get(ref);},
+  async preview(ref, input) {await connected(); return mock.participation.preview(ref, input);},
+  async confirm(ref, input) {await connected(); return mock.participation.confirm(ref, input);},
 };

@@ -48,7 +48,7 @@ async function backend() {
     context.params = JSON.stringify(args);
     return JSON.parse(JSON.stringify(vm.runInContext(method + '(...JSON.parse(params))', context)));
   }
-  return {props,state, read:() => invoke('dashboardRead'), write:(request=patch, target=ref) => invoke('dashboardPatch',target,request)};
+  return {props,state, participation:(...args) => invoke("dashboardParticipation", ...args), read:() => invoke('dashboardRead'), write:(request=patch, target=ref) => invoke('dashboardPatch',target,request)};
 }
 
 test('deployed entry points check caller and execution identity before opening a spreadsheet', async () => {
@@ -115,4 +115,34 @@ test('lock timeout, lost response and failed readback never acknowledge a save',
   state.mismatch = true;
   assert.equal(write({version:'v-1',changes:{owner:'仮担当'}}).status,503);
   assert.equal(state.locked,false);
+});
+
+test('participation details are restricted and survive retries and owner changes without entering the dashboard', async () => {
+  const {state, participation, read, write} = await backend();
+  const target = {tournamentId:'newyear',taskId:'attendance'};
+  const input = {csv:'大会\n日程,仮名\n1/16,△\nコメント,非公開',dateIndex:0,
+    roster:[{id:'1',name:'仮名'},{id:'constructor',name:'未回答者'}],mapping:[{ids:['1']}]};
+  const run = (op,request) => participation(op,target,request);
+  const preview = run('preview',input).body.data;
+  assert.equal(run('detail').body.data.detail,null);
+  const request = {...input,version:preview.summary.version,answers:{yes:99}};
+  assert.equal(run('confirm',{...request,mapping:[]}).status,400);
+  assert.equal(state.writes,0);
+  state.lost = true;
+  assert.equal(run('confirm',request).status,503);
+  state.lost = false;
+  assert.equal(run('confirm',request).body.data.changed,false);
+  assert.equal(state.writes,1);
+  assert.equal(run('confirm',{...request,csv:input.csv.replace('△','○')}).status,409);
+  const {task,summary} = run('get').body.data;
+  assert.deepEqual(summary.answers,{yes:0,no:0,maybe:1,unanswered:1});
+  assert.equal(write({version:task.version,changes:{owner:'係'}},target).status,200);
+  assert.doesNotMatch(JSON.stringify([read(),run('get')]),/仮名|非公開|未回答者/);
+  const detail = run('detail').body.data.detail;
+  assert.equal(detail.members[0].comment,'非公開');
+  assert.equal(detail.members[1].status,'未回答');
+  for (const [identity,status] of [['',401],['other@example.invalid',403]]) {
+    state.active = identity;
+    for (const op of ['get','detail','preview','confirm']) assert.equal(run(op,request).status,status);
+  }
 });

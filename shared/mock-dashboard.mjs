@@ -1,7 +1,7 @@
 import fixture from '../contracts/fixtures/dashboard.valid.json' with {type: 'json'};
 import {assertContract, validateContract} from './validation.mjs';
 import {getEditableFields} from './domain.mjs';
-import {prepareParticipation, participationFields} from './participation.mjs';
+import {participationResult} from './participation.mjs';
 import {error, planUpdate} from './task-update.mjs';
 
 const clone = value => structuredClone(value);
@@ -77,54 +77,22 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
     return action(task, JSON.stringify([ref.tournamentId, ref.taskId]));
   }
 
-  async function getParticipation(ref) {
+  async function run(ref, operation, input) {
     return participationRequest(ref, (task, key) => {
-      const saved = imports.get(key);
-      const summary = saved ? {...saved.summary, version: task.version} : null;
-      return result(200, {ok: true, data: {summary, task: forClient(task)}});
-    });
-  }
-
-  async function importParticipation(ref, request, confirm) {
-    return participationRequest(ref, (task, key) => {
-      let prepared;
-      try {
-        prepared = prepareParticipation(task, request);
-      } catch {
-        return error('VALIDATION_ERROR');
-      }
-      const {summary, detail} = prepared;
-      if (!confirm) return result(200, {ok: true, data: {summary}});
-      if (!detail || typeof request.version !== 'string' || !request.version.trim()) return error('VALIDATION_ERROR');
-
-      // Compare actual member answers, not just counts. Retries after a lost
-      // response must not advance the clock or overwrite a later import.
-      const previous = imports.get(key);
-      if (previous && JSON.stringify(previous.detail) === JSON.stringify(detail)) {
-        return result(200, {ok: true, data: {
-          summary: {...previous.summary, version: task.version}, task: forClient(task), changed: false,
-        }});
-      }
-      if (request.version !== task.version) return error('VERSION_CONFLICT');
+      const plan = participationResult(forClient(task), imports.get(key), operation, input, now, newVersion);
+      if (!plan.save) return clone(plan);
       const failure = takeFailure('confirmParticipation');
       if (failure && !failure.afterCommit) return error('TEMPORARILY_UNAVAILABLE');
-      let candidate;
-      try {
-        summary.lastImportedAt = now();
-        candidate = {...task, ...participationFields(summary), updated: summary.lastImportedAt};
-        assertContract('task', candidate);
-      } catch {return error('INTERNAL_ERROR');}
-      candidate.version = summary.version = newVersion();
-      Object.assign(task, candidate);
-      imports.set(key, {summary, detail});
-      if (failure) return error('TEMPORARILY_UNAVAILABLE');
-      return result(200, {ok: true, data: {summary, task: forClient(task), changed: true}});
+      Object.assign(task, plan.response.body.data.task);
+      imports.set(key, clone(plan.save));
+      return failure ? error('TEMPORARILY_UNAVAILABLE') : clone(plan.response);
     });
   }
   const participation = {
-    preview: (ref, request) => importParticipation(ref, request, false),
-    confirm: (ref, request) => importParticipation(ref, request, true),
-    get: getParticipation,
+    preview: (ref, request) => run(ref, 'preview', request),
+    confirm: (ref, request) => run(ref, 'confirm', request),
+    get: ref => run(ref, 'get'),
+    detail: ref => run(ref, 'detail'),
   };
   return {loadDashboard, updateTask, setSession, failNext, participation};
 }

@@ -1,3 +1,4 @@
+import {openParticipation} from './participation';
 import './style.css';
 import {analyzeTournament, isPending, validateContract, type Task, type Tournament, type EditableField, type TaskState} from '../../shared/index.mjs';
 import {api, demo, connection} from './api';
@@ -47,6 +48,7 @@ function taskHTML(task: Task, tournament: Tournament, phase: ReturnType<typeof a
       <dt>担当</dt><dd>${esc(task.owner)}</dd><dt>状態</dt><dd>${esc(task.state)}${label !== task.state ? `（${esc(label)}）` : ''}</dd>
       <dt>前提業務</dt><dd>${esc(dependencies(task.dependsOn) || 'なし')}</dd><dt>更新</dt><dd>${esc(updatedLabel(task.updated))}</dd>
     </dl>
+    ${!viewer && task.source === 'participation' ? '<button type="button" data-action="participation">出欠・CSV 取り込み</button>' : ''}
     ${!viewer && task.editableFields.length ? '<button type="button" data-action="edit">概要を更新</button>' : ''}
     <div data-editor></div></div>
   </details>`;
@@ -215,6 +217,23 @@ root.addEventListener('click', event => {
       break;
     case 'sound': toggleSound(); break;
     case 'retry': void load(); break;
+    case 'participation': {
+      if (editor) {announce('概要の編集を終えてから開いてください。'); break;}
+      const row = button.closest('details')!;
+      const tournament = tournaments.find(t => t.id === row.dataset.tournament)!;
+      const task = tournament.tasks.find(t => t.id === row.dataset.task)!;
+      announce('');
+      openParticipation(tournament.name,task,(saved,changed)=>{
+        const stateChanged = task.state !== saved.state;
+        Object.assign(task,saved);
+        render();
+        if (changed) {
+          announce(demo ? '参加確認を更新しました（モック）。ありがとうございます。' : '参加確認を更新しました。ありがとうございます。');
+          if (stateChanged) giveFeedback();
+        }
+      });
+      break;
+    }
     case 'edit': openEditor(button); break;
     case 'cancel': closeEditor(); announce('入力をキャンセルしました。'); break;
     case 'latest': void latest(); break;

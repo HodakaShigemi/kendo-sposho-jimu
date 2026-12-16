@@ -4,3 +4,4 @@ const adapter = connected ? await import('./google-api') : await import('./mock-
 export const api = adapter.api;
 export const demo = 'demo' in adapter ? adapter.demo : null;
 export const connection = 'connection' in adapter ? adapter.connection : null;
+export const participation = adapter.participation;

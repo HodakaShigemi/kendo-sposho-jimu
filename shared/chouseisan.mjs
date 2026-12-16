@@ -140,7 +140,7 @@ function mapResponses(data, dateIndex, roster, mapping) {
 function results(state) {
   return (state.roster || []).map((p) => ({
     ...p,
-    ...(state.answers?.[p.id] || {
+    ...((Object.prototype.hasOwnProperty.call(state.answers, p.id) ? state.answers[p.id] : null) || {
       status: '未回答',
       respondent: '',
       comment: '',

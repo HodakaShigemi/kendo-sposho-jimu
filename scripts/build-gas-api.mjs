@@ -14,6 +14,7 @@ export async function bundleApi() {
     }}],
   });
   return built.outputFiles[0].text + `
+function dashboardParticipation(operation, reference, input) { return DashboardV1.participation(operation, reference, input); }
 function dashboardRead() { return DashboardV1.load(); }
 function dashboardPatch(reference, request) { return DashboardV1.update(reference, request); }
 `;

@@ -80,3 +80,19 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Yu Gothic", sans-serif; 
  #kendo-compact-overview .kd-stage { padding-top: 0; }
  #kendo-compact-overview .kd-app { border: 0; border-radius: 0; max-width: 100%; }
 }
+
+#kendo-compact-overview dialog.kd-import {
+  background:var(--kd-panel); color:var(--kd-ink); border:1px solid var(--kd-line);
+  width:min(480px,95vw); max-height:90dvh; overflow:auto; overflow-wrap:anywhere;
+  padding:16px; border-radius:14px; font-size:14px;
+}
+.kd-import::backdrop { background:#08172188; }
+#kendo-compact-overview .kd-import[open] { display:block; }
+#kendo-compact-overview .kd-import header { position:sticky; top:-16px; padding:8px 0; background:var(--kd-panel); }
+#kendo-compact-overview .kd-import header button { flex:none; }
+#kendo-compact-overview .kd-import p { white-space:pre-wrap; margin:6px 0; }
+#kendo-compact-overview .kd-import h3 { font-size:16px; margin:12px 0 6px; }
+#kendo-compact-overview .kd-import label { margin:6px 0; min-width:0; }
+#kendo-compact-overview .kd-import #ignore label { display:flex; align-items:center; min-height:38px; }
+#kendo-compact-overview .kd-import input[type=checkbox] { width:20px; height:20px; flex:none; }
+#kendo-compact-overview .kd-import #draft p, #kendo-compact-overview .kd-import #saved p { border-bottom:1px solid var(--kd-line); padding:6px 0; }

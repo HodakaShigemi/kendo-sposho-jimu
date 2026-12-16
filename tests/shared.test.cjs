@@ -228,7 +228,7 @@ test('competing changes to the same version permit one save, and repeated task I
   assert.deepEqual(responses.map(r => r.status), [200, 409]);
   const attendanceRef = {tournamentId: 'newyear', taskId: 'attendance'};
   const attendance = find(before, attendanceRef);
-  const response = await mock.updateTask(attendanceRef, {version: attendance.version, changes: {summary: '新春大会だけ変更'}});
+  const response = await mock.updateTask(attendanceRef, {version: attendance.version, changes: {owner: '新春大会の担当'}});
   assert.equal(response.status, 200);
   const after = await mock.loadDashboard();
   assert.deepEqual(find(after, {tournamentId: 'winter', taskId: 'attendance'}), find(before, {tournamentId: 'winter', taskId: 'attendance'}));

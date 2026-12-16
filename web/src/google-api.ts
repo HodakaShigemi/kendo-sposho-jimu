@@ -1,4 +1,4 @@
-import {validateContract, type DashboardApi, type ApiResult, type DashboardData, type PatchData} from '../../shared/index.mjs';
+import {validateContract, type ParticipationService, type TaskRef, type DashboardApi, type ApiResult, type DashboardData, type PatchData} from '../../shared/index.mjs';
 import {requestToken} from './google-token';
 
 const client = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -18,7 +18,7 @@ export const connection = {
 };
 window.addEventListener('pagehide', connection.clear);
 
-async function call<T>(method: 'dashboardRead' | 'dashboardPatch', parameters: unknown[]): Promise<ApiResult<T>> {
+async function call<T>(method: 'dashboardRead' | 'dashboardPatch' | 'dashboardParticipation', parameters: unknown[]): Promise<ApiResult<T>> {
   if (!token) throw new Error('Google に再接続してください。入力は保持しています。');
   if (!navigator.onLine) throw new Error('通信できません。接続を確認してください。');
   const current = generation;
@@ -33,6 +33,11 @@ async function call<T>(method: 'dashboardRead' | 'dashboardPatch', parameters: u
       body:JSON.stringify({function:method, devMode:false, parameters}),
     }).catch(() => {throw uncertain;});
     if (current !== generation) throw uncertain;
+    const diagnostic = document.querySelector('[data-cache]');
+    if (diagnostic) {
+      const policy = response.headers.get('Cache-Control') || '取得できません';
+      diagnostic.textContent = method + ' · HTTP ' + response.status + ' · Cache-Control ' + policy;
+    }
     if ([401,403].includes(response.status)) {
       connection.clear();
       throw new Error('アクセスできません。許可された Google アカウントで再接続してください。');
@@ -45,6 +50,24 @@ async function call<T>(method: 'dashboardRead' | 'dashboardPatch', parameters: u
     if (value.body?.ok === false && validateContract('errorResponse', value.body).valid) {
       const code = value.body.error.code;
       if (code === 'UNAUTHENTICATED' || code === 'FORBIDDEN') connection.clear();
+      return value;
+    }
+    if (method === 'dashboardParticipation') {
+      const [op, ref] = parameters as [string, TaskRef];
+      const data = value.body?.data;
+      if (value.status !== 200 || value.body?.ok !== true || !data) throw uncertain;
+      const {task, summary, detail} = data;
+      if (op !== 'preview' && (!validateContract('task', task).valid || task.source !== 'participation' ||
+          task.tournamentId !== ref.tournamentId || task.id !== ref.taskId)) throw uncertain;
+      if (op === 'detail') {
+        if (detail !== null && (typeof detail?.date !== 'string' || !Array.isArray(detail.members) ||
+            !detail.members.every((m:Record<string,unknown>) =>
+              ['name','id','status','respondent','comment'].every(k => typeof m?.[k] === 'string')))) throw uncertain;
+      } else if (!(op === 'get' && summary === null)) {
+        if (!validateContract('participationSummary', summary).valid || summary.tournamentId !== ref.tournamentId ||
+            summary.taskId !== ref.taskId || (task && summary.version !== task.version)) throw uncertain;
+        if (op === 'confirm' && (typeof data.changed !== 'boolean' || !summary.lastImportedAt || !summary.answers)) throw uncertain;
+      }
       return value;
     }
     const schema = method === 'dashboardRead' ? 'dashboardResponse' : 'patchResponse';
@@ -67,4 +90,11 @@ export const api: DashboardApi = {
     }
     return result;
   },
+};
+
+export const participation: ParticipationService = {
+  get: ref => call('dashboardParticipation', ['get', ref]),
+  detail: ref => call('dashboardParticipation', ['detail', ref]),
+  preview: (ref, input) => call('dashboardParticipation', ['preview', ref, input]),
+  confirm: (ref, input) => call('dashboardParticipation', ['confirm', ref, input]),
 };

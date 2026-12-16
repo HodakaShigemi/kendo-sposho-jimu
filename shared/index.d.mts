@@ -26,6 +26,7 @@ export interface ParticipationInput {
   mapping: {ids: string[]; ignore?: boolean}[];
 }
 export interface ParticipationService {
+  detail(ref: TaskRef): Promise<ApiResult<{task:Task; detail:ParticipationDetail | null}>>;
   preview(ref: TaskRef, input: ParticipationInput): Promise<ApiResult<{summary: ParticipationSummary}>>;
   confirm(ref: TaskRef, input: ParticipationInput & {version: string}): Promise<ApiResult<{
     summary: ParticipationSummary; task: Task; changed: boolean;
@@ -52,3 +53,11 @@ export interface ParticipationSummary {
   unmappedAnswerGroups: number; lastImportedAt: string;
 }
 export function assessParticipation(summary: ParticipationSummary): {kind: string; answeredCount: number | null; unansweredCount: number | null; undecidedCount: number | null; canComplete: boolean};
+export interface ParticipationDetail {
+  date: string;
+  members: {id:string; name:string; status:string; respondent:string; comment:string}[];
+}
+export function readCSV(csv:string): {title:string; names:string[]; dates:string[][]; comments:string[]};
+export function suggestions(names:string[], roster:ParticipationInput['roster']): string[][];
+export function mapResponses(data:ReturnType<typeof readCSV>, dateIndex:number, roster:ParticipationInput['roster'], mapping:ParticipationInput['mapping']): unknown;
+export function results(detail:unknown): ParticipationDetail['members'];

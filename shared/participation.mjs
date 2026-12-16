@@ -61,3 +61,37 @@ export function participationFields(summary) {
     next: actions.join('／') || '回答内容を最終確認する',
   };
 }
+
+import {error, result} from './task-update.mjs';
+
+export function participationResult(task, saved, operation, request, now, newVersion) {
+  const success = data => result(200, {ok:true, data});
+  const current = saved ? {...saved.summary, version:task.version} : null;
+  if (operation === 'get') return success({task, summary:current});
+  if (operation === 'detail') {
+    return success({task, detail:saved ? {date:saved.detail.date, members:results(saved.detail)} : null});
+  }
+  let prepared;
+  try {
+    if (typeof request.csv !== 'string' || request.csv.length > 250000) return error('VALIDATION_ERROR');
+    prepared = prepareParticipation(task, request);
+  } catch {return error('VALIDATION_ERROR');}
+  const {summary, detail} = prepared;
+  if (operation === 'preview') return success({summary});
+  if (operation !== 'confirm' || !detail || typeof request.version !== 'string' || !request.version.trim()) {
+    return error('VALIDATION_ERROR');
+  }
+  // Store only the selected date and mapped answers. Compare the full result, including comments.
+  const record = {date:detail.date, roster:detail.roster, answers:detail.answers};
+  if (saved && JSON.stringify(saved.detail) === JSON.stringify(record)) {
+    return success({summary:current, task, changed:false});
+  }
+  if (task.version !== request.version) return error('VERSION_CONFLICT');
+  try {
+    summary.lastImportedAt = now();
+    summary.version = newVersion();
+    const updated = {...task, ...participationFields(summary), version:summary.version, updated:summary.lastImportedAt};
+    assertContract('task', updated);
+    return {response:success({summary, task:updated, changed:true}), save:{summary, detail:record}};
+  } catch {return error('INTERNAL_ERROR');}
+}
