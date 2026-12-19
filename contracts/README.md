@@ -64,7 +64,7 @@ HTTP ステータスとエラーコードの対応は [設計案](../docs/pwa-ar
 
 `counts` はこの4区分の件数。返答待ちの相手と前提を両方保持し、前提のない業務は並行して進められる。不整合を検出した大会は例外にし、勝手に着手可へ変換しない。
 
-`getEditableFields(source, role)` は手入力・更新者には6項目、参加確認由来・更新者には `owner` と `due`、閲覧者には空配列を返す。画面上の補助情報であり、実 API でも独立して権限と作成元を確認する。
+`getEditableFields(source, role)` は手入力・更新者には7項目、参加確認由来・更新者には `owner`・`due`・`priority`、閲覧者には空配列を返す。画面上の補助情報であり、実 API でも独立して権限と作成元を確認する。
 
 `assessParticipation(summary)` は `kind`、回答済み・未回答・出欠未確定の人数、`canComplete` を返す。
 
@@ -74,7 +74,7 @@ HTTP ステータスとエラーコードの対応は [設計案](../docs/pwa-ar
 - △は回答済み人数に含め、出欠未確定人数としても区別する。
 - `canComplete` は、対象者が1人以上・確定取り込み済み・未対応/未回答/△なし、という共通の必要条件だけを示す。業務を自動で完了にせず、個別機能で追加する完了条件や選手選抜の完了を代替しない。
 
-名簿なしは `targetCount`・`answers` を `null`、不完全なら `answers` を `null`、照合済みなら `unmappedAnswerGroups: 0` とする。CSV の欄数から団員数を作らない。CSV 解析・名簿照合・概要生成・確定保存は未実装。
+名簿なしは `targetCount`・`answers` を `null`、不完全なら `answers` を `null`、照合済みなら `unmappedAnswerGroups: 0` とする。CSV の欄数から団員数を作らない。TASK-010 で CSV 解析・照合・集計をモックに接続した。実保存は TASK-004 / 005 で扱う。
 
 ## モックで読み込み・保存を試す
 
@@ -98,7 +98,7 @@ console.log(saved.status, saved.body);
 両メソッドは Promise を返す。結果は `{status, headers, body}` で、成功・失敗とも `Cache-Control: no-store` を付ける。実際の HTTP 通信はしない。
 
 - `createDashboardMock({tournaments, user, allowed, now})`：省略時はサンプルの更新者・大会、許可済み、現在の UTC 日時を使う。入力と応答は複製し、呼び出し元の変更で内部データが変わらないようにする。
-- `setSession({user, allowed})`：試験用。`user: null` は401、`allowed: false` は403、閲覧者の更新は403を返す。役割指定を本物の認証として使わない。
+- `setSession({user, allowed})`：試験用。`user: null` は401、`allowed: false` は403、初期設定の団 UID と異なるユーザーや旧 viewer は取得・更新とも403を返す。v1 の viewer 型は互換性のため保持する。役割指定を本物の認証として使わない。
 - `failNext('loadDashboard')` / `failNext('updateTask')`：次の許可済み読み込み・有効な更新要求を503にする。保存前の失敗は内部データを変更しない。
 - `failNext('updateTask', {afterCommit: true})`：保存できたのに応答を受け取れない状況を503で再現する。再取得してから同じ差分を再送すると、差分なしを確認できる。
 - 不正入力400、対象なし404、異なる変更の古い版409。サーバー時計の不正などは内部情報を含めず500を返す。
@@ -107,12 +107,30 @@ console.log(saved.status, saved.body);
 
 モックはプロセス内メモリだけを使い、インスタンスの再作成で初期化する。同じインスタンス内の更新を同期的に判定しており、実データベースのトランザクションや複数プロセスの同時実行を検証するものではない。実 API は本物の認証・許可利用者・編集者1人の設定を検証し、同じ契約を満たす保存処理を実装する。
 
+## 参加確認をモックで試す
+
+別チャット「大会参加確認の実装（調整さんCSV連携）」の `outputs/participation/core.js` から CSV 解析、照合候補、対応づけ検証、回答の展開を [chouseisan.mjs](../shared/chouseisan.mjs) へ移植した。試作の localStorage と氏名を含む概要出力は使わない。仮名の実行例は [テスト](../tests/participation.test.cjs) を参照。単独実行は `node --test tests/participation.test.cjs`。
+
+`createDashboardMock({tournaments}).participation` は [ParticipationService](../shared/index.d.mts) を実装する。対象業務に `source: 'participation'`、編集可能項目に担当・期限・要注意を指定する。通常のデモでは新春大会が取り込み対象で、冬季大会は手入力。モックの呼び出しは団アカウントに限定している。
+
+- `preview(ref, input)` は CSV 文字列、0始まりの日程番号、団員の ID と名前の配列、回答欄ごとの対応づけを受け取る。兄弟は複数 ID、対象外は空の ID 配列と `ignore: true` を渡す。照合候補は人が確認する。プレビューは `lastImportedAt` が空で、既存データを更新しない。
+- `confirm(ref, {...input, version: summary.version})` は同じ入力を再検証・再集計し、担当・期限・要注意を保持して概要と結果をメモリ上で更新する。入力を変更したら再度プレビューする。版が古く変更が異なる場合は409。同じ確定内容の再送は変更なし。確定前後の失敗は `failNext('confirmParticipation', {afterCommit: false})` または `true` で再現できる。
+- `get(ref)` は業務と集計を返す。初回確定前は集計が null。再取り込みで以前の回答を置き換える。△や未回答が残れば返答待ち、解消後は最終確認まで対応中とする。氏名・コメントは応答に含めない。モック内部の回答はインスタンスの破棄で消える。
+- TASK-005 の `detail(ref)` は業務と、確定した日程・団員別の回答（初回確定前は null）を返す。現行コードは同じ読み取りで `summary` も返す。未確定時は null。確定済みなら `version` は現在の業務の版、`lastImportedAt` は回答を最後に変更した確定時刻。検証 API v3 はこの項目を省略するため、画面は日時を補わない。一覧と分離している。団専用アカウントでログインした事務局全員が、参加確認の詳細 API で個人別出欠・未回答者名・コメント原文を閲覧できる。共通の大会一覧には集計と業務概要だけを返し、回答者名・未回答者名・コメント原文を含めない。
+
 ## 後続で確認すること
 
 - TASK-003：`web/` にブラウザ向けの接続・画面・PWA ビルドを実装済み。`shared/index.d.mts` は TypeScript の境界型で、実行時の正当性は共通検証が確認する。`scripts/generate-validators.mjs` で Ajv の standalone 検証関数を生成し、Vite の alias で `schema-validators.mjs` だけを置き換える。整合性の検証は共通のまま使う。Node と生成関数の一致、`unsafe-eval` なしの CSP で Chromium の起動を確認済み。手順は [README](../README.md#pwa-モック版を動かす)。[Ajv standalone](https://ajv.js.org/standalone.html)
-- TASK-004：実認証、HTTP、保存、トランザクション、権限設定。モックの `setSession` / `failNext` を実 API に公開しない。
-- TASK-005：個別機能の成果物と接続し、サーバー側で参加確認の人数・概要を確定する。
+- TASK-004：[大会概要の接続版](../docs/dashboard-api.md) は scripts.run の結果に共通応答を格納する。直接編集は[運用ルール](../docs/sheet-operations.md)で禁止する。HTTP ヘッダーは確認待ち。モックの `setSession` / `failNext` を実 API に公開しない。
+- TASK-005：個別機能を接続し、検証用サーバーで人数と概要の確定を確認済み。
 - TASK-006：この npm 手順を使う CI を追加し、GitHub 上の3環境で30件すべて合格。公開化後に main のPRと3つのチェックを必須にした。[自動検証の運用](../docs/automated-checks.md) を参照する。
-- TASK-007：Android / iPhone のホーム画面追加と実アカウントでの確認。
+- TASK-007：iPhone のホーム画面追加と実アカウントでの確認。
 
 参照：[JSON Schema Draft 2020-12](https://json-schema.org/draft/2020-12)、[Ajv のスキーマ対応](https://ajv.js.org/json-schema.html)、[日付形式の検証](https://ajv.js.org/guide/formats.html)。
+
+### 要注意とアンケート（TASK-013・017）
+
+- `priority` は省略時オフの真偽値。通常の版付き差分で更新する。集計からは変更しない。旧シートの大会行はそのまま読み込める。
+- 簡略版の画面は `surveyLink(ref)` で `detail` に `{linkOnly:true}` を指定し、業務と URL だけを取得する。従来の詳細・取り込み API は保持する。
+- 参加確認の `detail` は事務局向けに `surveyUrl` を返す。空文字は未設定、省略は未対応の旧 API。`survey(ref, {version, url})` で参加者用 URL を設定し、空文字で解除する。変更時は業務の版を進め、再送時は同じ URL なら変更なし。詳細と同じ権限でのみ操作できる。一覧と集計の応答には含めない。
+- シートの拡張行は `{tournament, imports, surveys}`。surveys は `{taskId,url}` の配列で、旧行では省略可。リンクだけでも imports に空配列を保存する。リンクと確定済みの回答は独立して保持し、リンク変更で CSV の集計は置き換わらない。

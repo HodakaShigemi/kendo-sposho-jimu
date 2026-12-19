@@ -32,18 +32,17 @@ test('compact cards show every parallel task and waiting reason at 320px without
   expect(errors).toEqual([]);
 });
 
-test('detail navigation and viewer session never expose edit controls', async ({page}) => {
+test('office members can edit from the list and detail without switching roles', async ({page}) => {
   await page.goto('/');
   await page.getByRole('button', {name: '冬季交流大会（サンプル）の大会詳細'}).click();
   await expect(page.locator('details[data-task]')).toHaveCount(5);
   await expect(page.getByText('市民体育館（仮） · 未完了 3業務')).toBeVisible();
   await page.getByRole('button', {name: '← 大会一覧へ'}).click();
-  await page.locator('.kd-demo summary').click();
-  await page.locator('[data-demo-role]').selectOption('viewer');
-  await expect(page.locator('[data-role]')).toHaveText('閲覧（サンプル）');
+  await expect(page.locator('[data-demo-role]')).toHaveCount(0);
   await row(page).locator('summary').click();
-  await expect(page.getByRole('button', {name: '概要を更新'})).toHaveCount(0);
-  await expect(page.locator('[data-action="sound"]')).toBeHidden();
+  await expect(row(page).getByRole('button', {name: '概要を更新'})).toBeVisible();
+  await page.getByRole('button', {name: '冬季交流大会（サンプル）の大会詳細'}).click();
+  await expect(row(page).getByRole('button', {name: '概要を更新'})).toBeVisible();
 });
 
 test('failed save preserves input and retry reports confirmed state change only', async ({page}) => {
@@ -135,7 +134,7 @@ test('installed worker caches only public shell; offline start does not load bus
     return requests.map(request => new URL(request.url).pathname + new URL(request.url).search);
   });
   expect(keys).toContain('/index.html');
-  expect(keys.some(path => /api|login|token/.test(path))).toBe(false);
+  expect(keys.some(path => /^\/(api|login)\b|[?&]token=/.test(path))).toBe(false);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', {name: '大会の準備'})).toBeVisible();

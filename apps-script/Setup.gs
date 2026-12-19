@@ -7,7 +7,7 @@ function initializeDemoDashboard_() {
 }
 
 function prepareDashboard_(useSamples) {
-  const { sheetId } = authorize_(true);
+  const { sheetId } = authorize_();
   const lock = LockService.getScriptLock();
   lock.waitLock(5000);
   try {

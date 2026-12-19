@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#24465c">
+  <meta name="description" content="大会ごとの準備状況と次の行動を確認するダッシュボード（接続検証版）">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com; style-src 'self' https://accounts.google.com; img-src 'self'; connect-src 'self' https://accounts.google.com https://script.googleapis.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <title>大会の準備 · 接続検証版</title>
+</head>
+<body>
+<div id="kendo-compact-overview">
+  <div class="kd-stage"><div class="kd-app">
+    <header class="kd-header">
+      <p class="kd-eyebrow">剣道大会の運営 · 接続検証版</p>
+      <h2>大会の準備</h2>
+      <div class="kd-row"><span class="kd-meta" data-role></span><button type="button" class="kd-textbutton" data-action="sound" aria-pressed="false" hidden>効果音 オフ</button></div>
+    </header>
+    <div class="kd-header" data-session>
+      <p class="kd-meta" data-consent>本人確認にメールアドレスを使います。Google の許可は全スプレッドシートの閲覧・編集・作成・削除に及びます。アプリは設定した大会概要シートだけを読み書きします。</p>
+      <div class="kd-row">
+        <button type="button" class="kd-primary" data-action="login">Google で接続</button>
+        <button type="button" data-action="logout" hidden>接続を終了</button>
+      </div>
+    </div>
+    <p class="kd-notice" data-network role="status" hidden>通信できません。最新情報の取得・保存はできません。入力は保持しています。</p>
+    <p class="kd-notice" data-update role="status" hidden></p>
+    <main class="kd-content" data-content>検証用のアカウントで接続してください。</main>
+    <details class="kd-header kd-meta">
+      <summary>接続の検証記録</summary>
+      <p data-cache>未接続</p>
+      <p data-running-version></p>
+      <button type="button" class="kd-textbutton" data-check-update hidden>新版を確認</button>
+      <p role="status" data-version-status></p>
+    </details>
+    <p class="kd-live kd-feedback" data-live role="status"></p>
+  </div></div>
+</div>
+<noscript>この画面の操作には JavaScript を有効にしてください。</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

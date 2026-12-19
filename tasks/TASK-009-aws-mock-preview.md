@@ -21,4 +21,4 @@
 - 2026年12月15日、`portfolio` の AWS SSO を再認証し、`us-west-2` の専用スタック `tournament-dashboard-preview` に公開。URL はスタックの `PreviewUrl` から取得できる。
 - 公開 HTTPS URL を Chromium の390px幅で表示し、全6業務、モック保存と再読み込み時のリセット、Manifest、アイコン、有効な Service Worker を確認した。HTTP は HTTPS に転送された。
 - S3 のパブリックアクセスブロックは4項目すべて有効。バケットポリシーは非公開判定で、S3 URL の直接アクセスは403だった。
-- iPhone・Android の実機とホーム画面追加は引き続き TASK-007 で確認する。
+- 現在の実機確認の範囲とホーム画面追加の結果は TASK-007 を参照する。

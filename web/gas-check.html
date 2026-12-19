@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com https://script.googleapis.com ws://127.0.0.1:*; style-src 'self' 'unsafe-inline' https://accounts.google.com; object-src 'none'; base-uri 'none'">
+  <title>Google アカウントの接続確認</title>
+  <style>
+    body {max-width:32rem;margin:3rem auto;padding:0 1rem;font:16px/1.6 system-ui;color:#1d3041}
+    h1 {font-size:1.4rem} label, input {display:block;width:100%;margin:.6rem 0}
+    input,button {box-sizing:border-box;font:inherit;border:1px solid #8295a3;border-radius:8px;padding:.6rem}
+    button {color:white;background:#24465c;cursor:pointer;margin: .4rem .2rem .4rem 0}
+    button:disabled {opacity:.5;cursor:default} output {display:block;padding:1rem;background:#eef4f7}
+  </style>
+</head>
+<body>
+  <h1>Google アカウントの接続確認</h1>
+  <p>本人確認に Google アカウントのメールアドレスを使います。Google が求める権限は、このアカウントのすべてのスプレッドシートの閲覧・編集・作成・削除に及びます。</p>
+  <p>検証コードは専用の「接続確認」シートの A1 と B1 だけを読みます。更新時は B1 の連番を 1 増やして読み直します。</p>
+  <p>トークンはページのメモリ内だけで扱います。「接続を終了」で破棄できます。アクセス許可の取り消しは Google アカウントの設定で行ってください。</p>
+  <label>OAuth クライアント ID<input id="client" autocomplete="off" spellcheck="false"></label>
+  <label>API 実行用デプロイ ID<input id="deployment" autocomplete="off" spellcheck="false"></label>
+  <button id="login" disabled>Google で接続</button>
+  <button id="read" disabled>読み込み</button>
+  <button id="write" disabled>連番を更新して確認</button>
+  <button id="clear">接続を終了</button>
+  <output id="status" role="status">検証用に設定した Google アカウントを選択してください。</output>
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <script type="module" src="/src/gas-check.ts"></script>
+</body>
+</html>

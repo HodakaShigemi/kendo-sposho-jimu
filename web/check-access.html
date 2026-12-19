@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#24465c">
+  <meta name="description" content="大会ごとの準備状況と次の行動を確認するダッシュボード（接続検証版）">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com; style-src 'self' https://accounts.google.com; img-src 'self'; connect-src 'self' https://accounts.google.com https://script.googleapis.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <title>大会・参加確認の権限検証</title>
+  <script type="module" src="/src/check-access.ts"></script>
+</head>
+<body>
+  <main>
+    <h1>大会・参加確認の権限検証</h1>
+    <p>仮名データ専用です。新春大会の出欠詳細、調整さんのリンク、共通一覧を読み取ります。保存や取り込みは行いません。</p>
+    <p>回答内容は表示しません。照合後に接続を終了します。</p>
+    <p><label><input type="checkbox">権限検証用の4人分の仮名データと原文を照合する</label></p>
+    <button disabled>Google に接続して確認</button>
+    <h2>許可外アカウント専用</h2>
+    <p>検証用に承認済みの別アカウントで、一覧・出欠詳細・概要更新の拒否を調べます。更新には無効な版と空の変更を送ります。新しい権限の付与や共有範囲の変更は行わないでください。</p>
+    <button id="check-denial" disabled>別アカウントで拒否を確認</button>
+    <p role="status">検証設定を確認してください。</p>
+    <pre data-cache hidden></pre>
+    <pre data-report></pre>
+  </main>
+</body>
+</html>

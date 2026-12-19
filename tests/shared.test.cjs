@@ -86,11 +86,14 @@ test('mock returns independent copies and derives editing metadata from the curr
   const first = await mock.loadDashboard();
   assert.equal(first.status, 200);
   assert.equal(first.headers['Cache-Control'], 'no-store');
-  assert.equal(first.body.data.tournaments[0].tasks[0].editableFields.length, 6);
+  assert.equal(first.body.data.tournaments[0].tasks[0].editableFields.length, 7);
   first.body.data.tournaments[0].tasks[0].summary = '外部から変更';
   assert.notEqual((await mock.loadDashboard()).body.data.tournaments[0].tasks[0].summary, '外部から変更');
   mock.setSession({user: {uid: 'sample-viewer', displayName: '閲覧用', role: 'viewer'}});
-  assert.ok((await mock.loadDashboard()).body.data.tournaments.every(t => t.tasks.every(task => task.editableFields.length === 0)));
+  await expectError(await mock.loadDashboard(), 403, 'FORBIDDEN');
+  mock.setSession({user: {uid: 'other', displayName: '', role: 'editor'}});
+  await expectError(await mock.loadDashboard(), 403, 'FORBIDDEN');
+  await expectError(await mock.updateTask(ref, fixture('patch.valid.json')), 403, 'FORBIDDEN');
 });
 
 test('successful patch changes only the target and returns a new opaque version and server timestamp', async () => {
@@ -171,7 +174,7 @@ test('participation-generated fields are read-only; owner/deadline remain editab
   task.source = 'participation';
   task.editableFields = []; // Do not trust seed/UI metadata as authorization.
   const mock = createDashboardMock({tournaments: seed.data.tournaments, now: clock});
-  assert.deepEqual(find(await mock.loadDashboard()).editableFields, ['owner', 'due']);
+  assert.deepEqual(find(await mock.loadDashboard()).editableFields, ['owner', 'due', 'priority']);
   for (const changes of [{state: '完了'}, {summary: '書き換え'}, {next: ''}, {waiting: ''}]) {
     await expectError(await mock.updateTask(ref, {version: task.version, changes}), 400, 'VALIDATION_ERROR');
   }
@@ -225,7 +228,7 @@ test('competing changes to the same version permit one save, and repeated task I
   assert.deepEqual(responses.map(r => r.status), [200, 409]);
   const attendanceRef = {tournamentId: 'newyear', taskId: 'attendance'};
   const attendance = find(before, attendanceRef);
-  const response = await mock.updateTask(attendanceRef, {version: attendance.version, changes: {summary: '新春大会だけ変更'}});
+  const response = await mock.updateTask(attendanceRef, {version: attendance.version, changes: {owner: '新春大会の担当'}});
   assert.equal(response.status, 200);
   const after = await mock.loadDashboard();
   assert.deepEqual(find(after, {tournamentId: 'winter', taskId: 'attendance'}), find(before, {tournamentId: 'winter', taskId: 'attendance'}));
