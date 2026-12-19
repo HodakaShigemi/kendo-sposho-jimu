@@ -1,11 +1,11 @@
 /** Shared v1 boundary types. Runtime JSON Schema remains authoritative. */
 export type TaskState = '未着手' | '対応中' | '返答待ち' | '完了' | '対象外';
-export type EditableField = 'state' | 'summary' | 'next' | 'owner' | 'waiting' | 'due';
+export type EditableField = 'state' | 'summary' | 'next' | 'owner' | 'waiting' | 'due' | 'priority';
 export interface User {uid: string; displayName: string; role: 'editor' | 'viewer'}
 export interface Task {
   id: string; tournamentId: string; name: string; state: TaskState;
   summary: string; next: string; owner: string; waiting: string; due: string;
-  dependsOn: string[]; updated: string; version: string;
+  priority?: boolean; dependsOn: string[]; updated: string; version: string;
   source: 'manual' | 'participation'; editableFields: EditableField[];
 }
 export interface Tournament {id: string; name: string; date: string; place: string; tasks: Task[]}
@@ -25,8 +25,11 @@ export interface ParticipationInput {
   roster: {id: string; name: string}[];
   mapping: {ids: string[]; ignore?: boolean}[];
 }
+export function isSurveyUrl(value: unknown): value is string;
 export interface ParticipationService {
-  detail(ref: TaskRef): Promise<ApiResult<{task:Task; detail:ParticipationDetail | null}>>;
+  survey(ref: TaskRef, request: {version:string; url:string}): Promise<ApiResult<{task:Task; surveyUrl:string; changed:boolean}>>;
+  surveyLink(ref: TaskRef): Promise<ApiResult<{task:Task; surveyUrl?:string}>>;
+  detail(ref: TaskRef): Promise<ApiResult<{task:Task; detail:ParticipationDetail | null; summary?:ParticipationSummary | null; surveyUrl?:string}>>;
   preview(ref: TaskRef, input: ParticipationInput): Promise<ApiResult<{summary: ParticipationSummary}>>;
   confirm(ref: TaskRef, input: ParticipationInput & {version: string}): Promise<ApiResult<{
     summary: ParticipationSummary; task: Task; changed: boolean;
@@ -53,6 +56,8 @@ export interface ParticipationSummary {
   unmappedAnswerGroups: number; lastImportedAt: string;
 }
 export function assessParticipation(summary: ParticipationSummary): {kind: string; answeredCount: number | null; unansweredCount: number | null; undecidedCount: number | null; canComplete: boolean};
+export function matchesParticipationTask(task: Task, summary: ParticipationSummary): boolean;
+export function matchesAnswers(members: ParticipationDetail['members'], answers: ParticipationSummary['answers']): boolean;
 export interface ParticipationDetail {
   date: string;
   members: {id:string; name:string; status:string; respondent:string; comment:string}[];

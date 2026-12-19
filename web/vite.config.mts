@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {defineConfig} from 'vite';
 import {fileURLToPath} from 'node:url';
@@ -38,6 +39,18 @@ export default defineConfig(({mode}) => {
           {tag:'link',attrs:{rel:'apple-touch-icon',href:'/connected/icons/apple-touch-icon.png'}},
           {tag:'link',attrs:{rel:'icon',href:'/connected/icons/icon-192.png'}},
         ];
+      },
+    }, {
+      name: 'connected-version',
+      apply: 'build',
+      // Include Vite's hashed script and stylesheet paths, plus HTML-only changes.
+      transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+          if (!connected) return;
+          const version = createHash('sha256').update(html).digest('hex').slice(0,20);
+          return [{tag:'meta',attrs:{name:'dashboard-version',content:version}}];
+        },
       },
     }, {
       name: 'development-csp',

@@ -1,37 +1,76 @@
 const {test,expect} = require('@playwright/test');
+test.use({hasTouch:true,isMobile:true,viewport:{width:320,height:640}});
 
-test('mobile CSV preview, sibling mapping, correction and private saved results',async({page})=>{
-  await page.setViewportSize({width:320,height:700});
+async function openSurvey(page) {
   await page.goto('/');
   const row = page.locator('details[data-tournament=newyear]');
-  await row.locator('summary').click();
-  const open = row.getByText('出欠・CSV 取り込み');
-  await open.click();
-  const modal = page.getByRole('dialog');
-  await modal.getByLabel(/対象者名簿/).fill('仮名A\n仮名B\n仮名C\n仮名D');
-  await modal.locator('input[type=file]').setInputFiles({name:'sample.csv',mimeType:'text/csv',
-    buffer:Buffer.from('大会\n日程,仮名A,兄弟\n1/16,○,△\n1/17,×,○\nコメント,<img src=x>,連絡事項')});
-  await modal.getByText('取り込み内容を確認').click();
-  await expect(modal.getByRole('alert')).toContainText('日程');
-  await modal.locator('#date').selectOption({index:1});
-  await modal.getByText('取り込み内容を確認').click();
-  await expect(modal.getByRole('alert')).toContainText('対応');
-  for(const i of [1,2]) await modal.locator('#assign select').nth(i).selectOption({index:2});
-  await modal.getByText('取り込み内容を確認').click();
-  await expect(modal.locator('#totals')).toHaveText('○ 1人・△ 2人・× 0人・未回答 1人');
-  await expect(modal.locator('img')).toHaveCount(0);
-  await expect(row).not.toContainText('未回答 1人');
-  expect(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
-  await modal.locator('#date').selectOption({index:2});
-  await expect(modal.locator('#confirm')).toBeHidden();
-  await modal.getByText('取り込み内容を確認').click();
-  await modal.locator('#confirm').click();
-  await expect(row).toContainText('○ 2人・△ 0人・× 1人・未回答 1人');
-  await expect(page.locator('body')).not.toContainText('仮名D');
-  await open.click();
-  await expect(modal.locator('#saved')).toContainText('連絡事項');
-  await expect(modal.locator('#saved')).toContainText('未回答　仮名D');
-  await expect(modal.locator('#saved')).toContainText('1/17');
-  await modal.getByText('閉じる').click();
-  await expect(modal).toHaveCount(0);
+  await row.locator('summary').tap();
+  const open = row.getByRole('button',{name:'調整さん'});
+  await open.tap();
+  const dialog = page.getByRole('dialog',{name:'調整さん'});
+  const input = dialog.getByLabel('集計用 URL');
+  await expect(input).toBeEnabled();
+  return {open,dialog,input,save:dialog.locator('#link'),link:dialog.locator('#event-page')};
+}
+const url = 'https://chouseisan.com/s?h='+'b'.repeat(32);
+
+test('mobile survey offers only official creation and a validated results URL',async({page})=>{
+  const {open,dialog,input,save,link} = await openSurvey(page);
+  await expect(page.locator('body')).not.toContainText(/CSV|生成AI|下書き|取り込み|確定済みの回答/);
+  await expect(dialog.locator('textarea,input[type=file]')).toHaveCount(0);
+  await expect(dialog.getByRole('link',{name:/作成画面/})).toHaveAttribute('href','https://chouseisan.com/');
+  await expect(link).toBeHidden();
+  await input.fill(url+'#edit');
+  await save.tap();
+  await expect(dialog.getByRole('alert')).toContainText('参加者用');
+  await expect(link).toBeHidden();
+  await input.fill(url);
+  await save.tap();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href',url);
+  await expect(link).toHaveAttribute('rel','noopener noreferrer');
+  expect(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
+  await dialog.locator('#dismiss').tap();
+  await expect(page.locator('a[href*="chouseisan.com"]')).toHaveCount(0);
+  await open.tap();
+  await expect(input).toHaveValue(url);
+  await expect(link).toHaveAttribute('href',url);
+});
+
+test('mobile survey keeps registered link until a replacement or removal is confirmed',async({page})=>{
+  const {dialog,input,save,link} = await openSurvey(page);
+  await input.fill(url);
+  await save.tap();
+  await expect(link).toHaveAttribute('href',url);
+  const next = url.replace(/b+$/,'c'.repeat(32));
+  await input.fill(next);
+  page.once('dialog',d=>d.dismiss());
+  await dialog.locator('#dismiss').tap();
+  await expect(input).toHaveValue(next);
+  await expect(link).toHaveAttribute('href',url);
+  await save.tap();
+  await expect(link).toHaveAttribute('href',next);
+  await input.fill('');
+  page.once('dialog',d=>d.dismiss());
+  await save.tap();
+  await expect(link).toHaveAttribute('href',next);
+  page.once('dialog',d=>d.accept());
+  await save.tap();
+  await expect(link).toBeHidden();
+  await expect(link).not.toHaveAttribute('href',next);
+});
+
+test('mobile survey preserves the entered URL when offline',async({page})=>{
+  const {dialog,input,save,link} = await openSurvey(page);
+  await input.fill(url);
+  await page.context().setOffline(true);
+  await save.tap();
+  await expect(dialog.getByRole('alert')).toContainText('通信');
+  await expect(link).toBeHidden();
+  await page.context().setOffline(false);
+  await dialog.locator('#refresh').tap();
+  await expect(input).toBeEnabled();
+  await expect(input).toHaveValue(url);
+  await save.tap();
+  await expect(link).toHaveAttribute('href',url);
 });

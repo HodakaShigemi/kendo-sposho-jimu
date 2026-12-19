@@ -40,15 +40,21 @@ export function prepareParticipation(task, {csv, dateIndex, roster, mapping}) {
   }
 
   const detail = mapResponses(data, dateIndex, roster, assignments);
-  const answers = countAnswers(detail);
+  const answers = countAnswers(results(detail));
   summary.rosterStatus = 'ready';
   summary.answers = answers;
   return {summary: assertContract('participationSummary', summary), detail};
 }
 
-function countAnswers(detail) {
+export function matchesAnswers(members, answers) {
+  if (!members.every(member => categories.has(member.status))) return false;
+  const counts = countAnswers(members);
+  return Object.keys(counts).every(key => counts[key] === answers?.[key]);
+}
+
+function countAnswers(members) {
   const counts = {yes:0, maybe:0, no:0, unanswered:0};
-  for (const member of results(detail)) {
+  for (const member of members) {
     const key = categories.get(member.status);
     if (!key) throw Error('回答記号を確認してください');
     counts[key]++;
@@ -79,11 +85,15 @@ export function validateImports(tournament, imports) {
       if (!ids.has(id) || !categories.has(answer?.status) ||
           typeof answer.respondent !== 'string' || typeof answer.comment !== 'string') return false;
     }
-    const counts = countAnswers(detail);
-    if (Object.keys(counts).some(key => counts[key] !== summary.answers[key])) return false;
-    if (Object.entries(participationFields(summary)).some(([key,value]) => task[key] !== value)) return false;
+    if (!matchesAnswers(results(detail),summary.answers)) return false;
+    if (!matchesParticipationTask(task, summary)) return false;
   }
   return true;
+}
+
+export function matchesParticipationTask(task, summary) {
+  return summary.rosterStatus === 'ready' && summary.targetCount > 0 && !!summary.lastImportedAt &&
+    Object.entries(participationFields(summary)).every(([key,value]) => task[key] === value);
 }
 
 export function participationFields(summary) {
@@ -105,10 +115,11 @@ import {error, result} from './task-update.mjs';
 
 export function participationResult(task, saved, operation, request, now, newVersion) {
   const success = data => result(200, {ok:true, data});
+  if (operation === 'detail' && request?.linkOnly === true) return success({task});
   const current = saved ? {...saved.summary, version:task.version} : null;
   if (operation === 'get') return success({task, summary:current});
   if (operation === 'detail') {
-    return success({task, detail:saved ? {date:saved.detail.date, members:results(saved.detail)} : null});
+    return success({task, summary:current, detail:saved ? {date:saved.detail.date, members:results(saved.detail)} : null});
   }
   let prepared;
   try {

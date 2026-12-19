@@ -3,7 +3,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import standaloneCode from 'ajv/dist/standalone/index.js';
 import {build} from 'esbuild';
-import {mkdir, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import schema from '../contracts/v1/dashboard.schema.json' with {type: 'json'};
 
 const ajv = new Ajv2020({allErrors: true, strict: true, ownProperties: true, code: {source: true}});
@@ -15,5 +15,14 @@ const code = standaloneCode(ajv, exports) + '\nexports.validators = new Map(' + 
 await mkdir('web/.generated', {recursive: true});
 const result = await build({stdin: {contents: code, resolveDir: process.cwd(), sourcefile: 'validators.cjs', loader: 'js'}, bundle: true, platform: 'browser', format: 'esm', write: false});
 // Keep the generated module's default export behind the shared named-export adapter.
-await writeFile('web/.generated/validators-module.mjs', result.outputFiles[0].text);
-await writeFile('web/.generated/validators.mjs', "import compiled from './validators-module.mjs';\nexport const validators = compiled.validators;\n");
+// Bundling GAS while Vite serves the check page must not reload a live session.
+async function writeChanged(path, content) {
+  try {
+    if (await readFile(path, 'utf8') === content) return;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  await writeFile(path, content);
+}
+await writeChanged('web/.generated/validators-module.mjs', result.outputFiles[0].text);
+await writeChanged('web/.generated/validators.mjs', "import compiled from './validators-module.mjs';\nexport const validators = compiled.validators;\n");

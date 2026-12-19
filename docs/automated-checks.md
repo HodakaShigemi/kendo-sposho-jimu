@@ -28,7 +28,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-`package-lock.json` の版で依存を導入する。`npm test` は `tests/*.test.cjs` の全件を実行するので、今後追加したテストも同じ手順に入る。現在は Apps Script の代替サービスによる6件と、共通スキーマ・業務判定・モックの24件、PWA のキャッシュ制御・生成検証関数の3件、参加確認の6件、接続検証の2件、検証サイトの閲覧認証1件、大会概要・参加確認 API の代替サービス7件で計49件。別途 Chromium の16件（PWA 10件、連番検証4件、大会概要・参加確認の Google 模擬応答1件、参加確認モック1件）を用意した。保存失敗・競合・権限拒否も含む。テストの失敗は終了コードで伝わり、ワークフローは失敗を許容する設定にしていない。
+`package-lock.json` の版で依存を導入する。`npm test` は `tests/*.test.cjs` の全件を実行するので、今後追加したテストも同じ手順に入る。2026年12月18日のローカル検証は Node 53件、Chromium 27件。ブラウザでは大会画面・編集、連番テスト、Google 接続版の模擬応答・要求時の no-store・端末保存領域の確認・接続終了後の履歴復帰・新版検出、調整さんのリンク登録を確認する。連番の実認証・接続終了の結果は [TASK-011](../tasks/TASK-011-gas-probe.md) に分けて記録する。保存失敗・競合・権限拒否も含む。テストの失敗は終了コードで伝わり、ワークフローは失敗を許容する設定にしていない。
 
 TASK-003 で型検査・ビルドと、最低対応版のジョブでのブラウザテストを追加した。ジョブ名は維持し、必須チェックの対応は変えていない。2026年12月10日のローカルで33件＋ブラウザ10件の合格を確認。[TASK-003 の PR チェック](https://github.com/HodakaShigemi/kendo-sposho-jimu/actions/runs/49455839739) で3ジョブの合格を確認済み。
 
@@ -81,8 +81,14 @@ CI ジョブ名を変える際は、ブランチ保護の必須チェック名�
 | TASK-003：PWA 画面 | 追加済み。型検査、ビルド、狭い画面での一覧・編集、入力保持、Service Worker のキャッシュ対象・更新 |
 | TASK-004：実 API | 認証・許可利用者・編集者の検査、トランザクション、実保存の失敗・競合、API のキャッシュ禁止 |
 | TASK-005：参加確認の統合 | 仮名データでの取り込み・照合・再取り込み、概要生成、確定前後の失敗 |
-| TASK-007：利用開始 | Android / iPhone の実機、ホーム画面起動、実アカウントのログイン、CSV 選択、効果音・振動 |
+| TASK-007：利用開始 | iPhone の実機、ホーム画面起動、実アカウントのログイン、調整さんのリンク登録、効果音・振動 |
 
 未実装のビルド・型検査・ブラウザテストを、空の成功ステップとして追加しない。モックが通っても、実認証や実機の確認済みとはしない。ローカルでの再現と CI の起動・実行は別々に記録する。
 
 参照：[GitHub Actions の構文](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)、[setup-node の npm キャッシュとマトリクス](https://github.com/actions/setup-node)、[checkout](https://github.com/actions/checkout)、[必須ステータスチェック](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging)。
+
+### 権限検証の自動実行
+
+通常のブラウザテストには `tests/browser/access-check.spec.cjs` を含める。単独ではビルド後に `npm run test:browser -- tests/browser/access-check.spec.cjs` を実行する。アカウント切り替えのケースでは Google の認証・通信と Apps Script のサービスを模擬し、生成した GAS の業務処理を実行する。4人分の出欠詳細を照合した後、許可外の利用者に切り替え、詳細・一覧・更新の全件が 403 となりシートを開かないことを確認する。実 Google アカウントの権限検証とは別に扱う。
+
+開発サーバーの稼働中に GAS を生成する場合、内容に差がない検証用モジュールは再書き込みしない。Vite の自動再読み込みで検証途中の入力を消さないためである。

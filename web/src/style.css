@@ -1,7 +1,7 @@
 
   :root { color-scheme:light dark; }
   body { margin:0 10px; background:light-dark(#f3f5f7,#151c24); }
-  #kendo-compact-overview .kd-feedback { position:fixed; inset:auto 0 max(8px,env(safe-area-inset-bottom)); width:min(430px,calc(100% - 20px)); margin:0 auto; background:var(--kd-panel); z-index:1; }
+  #kendo-compact-overview .kd-feedback { position:fixed; pointer-events:none; inset:auto 0 max(8px,env(safe-area-inset-bottom)); width:min(430px,calc(100% - 20px)); margin:0 auto; background:var(--kd-panel); z-index:1; }
   #kendo-compact-overview .kd-feedback:not(:empty) { padding:8px 16px; border:1px solid var(--kd-line); border-radius:12px; }
   #kendo-compact-overview:has(.kd-feedback:not(:empty)) .kd-stage { padding-bottom:68px; }
   #kendo-compact-overview .kd-error { color:light-dark(#9c2525,#ffb4ab); }
@@ -81,18 +81,28 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Yu Gothic", sans-serif; 
  #kendo-compact-overview .kd-app { border: 0; border-radius: 0; max-width: 100%; }
 }
 
-#kendo-compact-overview dialog.kd-import {
+#kendo-compact-overview dialog.kd-survey {
   background:var(--kd-panel); color:var(--kd-ink); border:1px solid var(--kd-line);
   width:min(480px,95vw); max-height:90dvh; overflow:auto; overflow-wrap:anywhere;
   padding:16px; border-radius:14px; font-size:14px;
 }
-.kd-import::backdrop { background:#08172188; }
-#kendo-compact-overview .kd-import[open] { display:block; }
-#kendo-compact-overview .kd-import header { position:sticky; top:-16px; padding:8px 0; background:var(--kd-panel); }
-#kendo-compact-overview .kd-import header button { flex:none; }
-#kendo-compact-overview .kd-import p { white-space:pre-wrap; margin:6px 0; }
-#kendo-compact-overview .kd-import h3 { font-size:16px; margin:12px 0 6px; }
-#kendo-compact-overview .kd-import label { margin:6px 0; min-width:0; }
-#kendo-compact-overview .kd-import #ignore label { display:flex; align-items:center; min-height:38px; }
-#kendo-compact-overview .kd-import input[type=checkbox] { width:20px; height:20px; flex:none; }
-#kendo-compact-overview .kd-import #draft p, #kendo-compact-overview .kd-import #saved p { border-bottom:1px solid var(--kd-line); padding:6px 0; }
+.kd-survey::backdrop { background:#08172188; }
+#kendo-compact-overview .kd-survey[open] { display:grid; gap:12px; }
+#kendo-compact-overview .kd-survey header button { flex:none; }
+#kendo-compact-overview .kd-survey label { min-width:0; }
+#kendo-compact-overview .kd-survey a { padding:12px 0; color:var(--kd-accent); text-align:center; }
+#kendo-compact-overview .kd-survey a.kd-primary { color:var(--kd-onaccent); border-radius:10px; text-decoration:none; font-weight:600; }
+#kendo-compact-overview .kd-survey p { margin:0; }
+#kendo-compact-overview .kd-survey p:empty { display:none; }
+#kendo-compact-overview .kd-survey button:disabled { opacity:.55; }
+
+#kendo-compact-overview .kd-priority summary { background:var(--kd-note); box-shadow:inset 4px 0 var(--kd-noteink); }
+#kendo-compact-overview .kd-priority [role=img] { color:var(--kd-noteink); }
+#kendo-compact-overview label.kd-check { display:flex; align-items:center; min-height:44px; }
+#kendo-compact-overview .kd-check input { width:22px; height:22px; }
+#kendo-compact-overview .kd-choices { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+#kendo-compact-overview .kd-choices button { padding:5px 9px; font-size:13px; color:var(--kd-accent); overflow-wrap:anywhere; }
+#kendo-compact-overview :is(form.kd-editor,.kd-cardtask summary) { scroll-margin-top:12px; }
+#kendo-compact-overview .kd-cardtask summary:focus { outline:2px solid var(--kd-accent); outline-offset:-3px; }
+
+#kendo-compact-overview [data-cache] { white-space:pre-line; overflow-wrap:anywhere; }

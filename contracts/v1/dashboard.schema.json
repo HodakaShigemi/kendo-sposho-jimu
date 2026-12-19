@@ -16,7 +16,7 @@
     "waiting": {"type": "string", "maxLength": 100},
     "editableFields": {
       "type": "array", "uniqueItems": true,
-      "items": {"enum": ["state", "summary", "next", "owner", "waiting", "due"]}
+      "items": {"enum": ["state", "summary", "next", "owner", "waiting", "due", "priority"]}
     },
     "user": {
       "type": "object", "additionalProperties": false,
@@ -35,7 +35,7 @@
         "name": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S"},
         "state": {"$ref": "#/$defs/state"}, "summary": {"$ref": "#/$defs/summary"},
         "next": {"$ref": "#/$defs/next"}, "owner": {"$ref": "#/$defs/owner"},
-        "waiting": {"$ref": "#/$defs/waiting"}, "due": {"$ref": "#/$defs/date"},
+        "priority": {"type": "boolean"}, "waiting": {"$ref": "#/$defs/waiting"}, "due": {"$ref": "#/$defs/date"},
         "dependsOn": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
         "updated": {"$ref": "#/$defs/timestamp"}, "version": {"$ref": "#/$defs/version"},
         "source": {"enum": ["manual", "participation"]},
@@ -43,7 +43,7 @@
       },
       "allOf": [{
         "if": {"properties": {"source": {"const": "participation"}}, "required": ["source"]},
-        "then": {"properties": {"editableFields": {"type": "array", "items": {"enum": ["owner", "due"]}}}}
+        "then": {"properties": {"editableFields": {"type": "array", "items": {"enum": ["owner", "due", "priority"]}}}}
       }]
     },
     "tournament": {
@@ -82,7 +82,7 @@
           "properties": {
             "state": {"$ref": "#/$defs/state"}, "summary": {"$ref": "#/$defs/summary"},
             "next": {"$ref": "#/$defs/next"}, "owner": {"$ref": "#/$defs/owner"},
-            "waiting": {"$ref": "#/$defs/waiting"}, "due": {"$ref": "#/$defs/date"}
+            "priority": {"type": "boolean"}, "waiting": {"$ref": "#/$defs/waiting"}, "due": {"$ref": "#/$defs/date"}
           }
         }
       }

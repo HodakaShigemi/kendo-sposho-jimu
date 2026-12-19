@@ -29,6 +29,8 @@ export const demo = {
   },
 };
 export const participation:ParticipationService = {
+  async survey(ref, input) {await connected(); return mock.participation.survey(ref, input);},
+  async surveyLink(ref) {await connected(); return mock.participation.surveyLink(ref);},
   async detail(ref) {await connected(); return mock.participation.detail(ref);},
   async get(ref) {await connected(); return mock.participation.get(ref);},
   async preview(ref, input) {await connected(); return mock.participation.preview(ref, input);},

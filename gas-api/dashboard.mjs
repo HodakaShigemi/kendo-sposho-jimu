@@ -1,3 +1,4 @@
+import {planSurvey, validSurveys} from '../shared/survey.mjs';
 import {participationResult, validateImports} from '../shared/participation.mjs';
 import {assertContract, validateContract} from '../shared/validation.mjs';
 import {getEditableFields} from '../shared/domain.mjs';
@@ -33,7 +34,9 @@ function access(action) {
       try {
         stored = rows.slice(1).map(([json]) => JSON.parse(json));
         for (const row of stored) {
-          if ('tournament' in row && (!row.imports?.length || !validateImports(row.tournament, row.imports))) {
+          if ('tournament' in row && ((!row.imports?.length && !row.surveys?.length) ||
+              !validateImports(row.tournament, row.imports) ||
+              !validSurveys(row.tournament, row.surveys ?? []))) {
             return error('INTERNAL_ERROR');
           }
         }
@@ -44,9 +47,9 @@ function access(action) {
       for (const tournament of tournaments) {
         for (const task of tournament.tasks) task.editableFields = getEditableFields(task.source, user.role);
       }
-      function commit(index, response, imports = stored[index].imports) {
+      function commit(index, response, imports = stored[index].imports ?? [], surveys = stored[index].surveys ?? []) {
         const tournament = tournaments[index];
-        const json = JSON.stringify(imports ? {tournament, imports} : tournament);
+        const json = JSON.stringify(imports.length || surveys.length ? {tournament, imports, surveys} : tournament);
         if (json.length > 49000) return error('INTERNAL_ERROR');
         const cell = sheet.getRange(index + 2, 1);
         // Direct edits do not acquire the script lock. Detect changes since the snapshot.
@@ -88,9 +91,20 @@ export function participation(operation, ref, request) {
     const task = body.data.tournaments[index]?.tasks.find(t => t.id === ref.taskId);
     if (task?.source !== 'participation') return error('NOT_FOUND');
     const imports = stored[index].imports ?? [];
+    const surveys = stored[index].surveys ?? [];
+    const url = surveys.find(item => item.taskId === task.id)?.url ?? '';
+    if (operation === 'survey') {
+      const response = planSurvey(task, url, request, () => new Date().toISOString(), () => Utilities.getUuid());
+      if (!response.body.ok || !response.body.data.changed) return response;
+      Object.assign(task, response.body.data.task);
+      const next = surveys.filter(item => item.taskId !== task.id);
+      if (request.url) next.push({taskId:task.id, url:request.url});
+      return commit(index, response, imports, next);
+    }
     const saved = imports.find(item => item.summary.taskId === task.id);
     const plan = participationResult(task, saved, operation, request,
       () => new Date().toISOString(), () => Utilities.getUuid());
+    if (operation === 'detail') plan.body.data.surveyUrl = url;
     if (!plan.save) return plan;
     Object.assign(task, plan.response.body.data.task);
     return commit(index, plan.response, [...imports.filter(item => item !== saved), plan.save]);

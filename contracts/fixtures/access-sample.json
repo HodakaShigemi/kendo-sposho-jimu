@@ -1,0 +1,9 @@
+{
+  "date": "1/16",
+  "members": [
+    {"id":"sample-01","name":"仮名いち","status":"○","respondent":"仮回答欄A","comment":"仮コメントA, 迎えあり"},
+    {"id":"sample-02","name":"仮名に","status":"△","respondent":"仮回答欄B","comment":"仮コメントB「保留」"},
+    {"id":"sample-03","name":"仮名さん","status":"×","respondent":"仮回答欄C","comment":""},
+    {"id":"sample-04","name":"仮名よん","status":"未回答","respondent":"","comment":""}
+  ]
+}

@@ -23,7 +23,7 @@ export function planUpdate(records, reference, request, now, newVersion) {
   const current = tournament.tasks[index];
   const fields = getEditableFields(current.source, 'editor');
   if (Object.keys(request.changes).some(field => !fields.includes(field))) return error('VALIDATION_ERROR');
-  const changes = Object.fromEntries(Object.entries(request.changes).map(([key, value]) => [key, value.trim()]));
+  const changes = Object.fromEntries(Object.entries(request.changes).map(([key, value]) => [key, (typeof value === 'string' ? value.trim() : value)]));
   const candidate = {...current, ...changes, editableFields: fields};
   if (!validateContract('task', candidate).valid) return error('VALIDATION_ERROR');
   const changed = Object.keys(changes).some(key => current[key] !== changes[key]);

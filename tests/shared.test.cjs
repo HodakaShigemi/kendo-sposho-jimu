@@ -86,7 +86,7 @@ test('mock returns independent copies and derives editing metadata from the curr
   const first = await mock.loadDashboard();
   assert.equal(first.status, 200);
   assert.equal(first.headers['Cache-Control'], 'no-store');
-  assert.equal(first.body.data.tournaments[0].tasks[0].editableFields.length, 6);
+  assert.equal(first.body.data.tournaments[0].tasks[0].editableFields.length, 7);
   first.body.data.tournaments[0].tasks[0].summary = '外部から変更';
   assert.notEqual((await mock.loadDashboard()).body.data.tournaments[0].tasks[0].summary, '外部から変更');
   mock.setSession({user: {uid: 'sample-viewer', displayName: '閲覧用', role: 'viewer'}});
@@ -174,7 +174,7 @@ test('participation-generated fields are read-only; owner/deadline remain editab
   task.source = 'participation';
   task.editableFields = []; // Do not trust seed/UI metadata as authorization.
   const mock = createDashboardMock({tournaments: seed.data.tournaments, now: clock});
-  assert.deepEqual(find(await mock.loadDashboard()).editableFields, ['owner', 'due']);
+  assert.deepEqual(find(await mock.loadDashboard()).editableFields, ['owner', 'due', 'priority']);
   for (const changes of [{state: '完了'}, {summary: '書き換え'}, {next: ''}, {waiting: ''}]) {
     await expectError(await mock.updateTask(ref, {version: task.version, changes}), 400, 'VALIDATION_ERROR');
   }

@@ -1,3 +1,4 @@
+import {planSurvey} from './survey.mjs';
 import fixture from '../contracts/fixtures/dashboard.valid.json' with {type: 'json'};
 import {assertContract, validateContract} from './validation.mjs';
 import {getEditableFields} from './domain.mjs';
@@ -16,6 +17,7 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
   let sequence = 0;
   const versions = new Set(records.flatMap(tournament => tournament.tasks.map(task => task.version)));
   const pendingFailures = [];
+  const surveys = new Map();
   const imports = new Map();
   function newVersion() {
     let version;
@@ -79,7 +81,17 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
 
   async function run(ref, operation, input) {
     return participationRequest(ref, (task, key) => {
+      const url = surveys.get(key) ?? '';
+      if (operation === 'survey') {
+        const response = planSurvey(forClient(task), url, input, now, newVersion);
+        if (response.body.ok && response.body.data.changed) {
+          Object.assign(task, response.body.data.task);
+          surveys.set(key, input.url);
+        }
+        return clone(response);
+      }
       const plan = participationResult(forClient(task), imports.get(key), operation, input, now, newVersion);
+      if (operation === 'detail') plan.body.data.surveyUrl = url;
       if (!plan.save) return clone(plan);
       const failure = takeFailure('confirmParticipation');
       if (failure && !failure.afterCommit) return error('TEMPORARILY_UNAVAILABLE');
@@ -89,9 +101,11 @@ export function createDashboardMock({tournaments = fixture.data.tournaments, use
     });
   }
   const participation = {
+    survey: (ref, request) => run(ref, 'survey', request),
     preview: (ref, request) => run(ref, 'preview', request),
     confirm: (ref, request) => run(ref, 'confirm', request),
     get: ref => run(ref, 'get'),
+    surveyLink: ref => run(ref, 'detail', {linkOnly:true}),
     detail: ref => run(ref, 'detail'),
   };
   return {loadDashboard, updateTask, setSession, failNext, participation};

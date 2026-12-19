@@ -1,7 +1,7 @@
 import {assertContract} from './validation.mjs';
 
-const manualFields = Object.freeze(['state', 'summary', 'next', 'owner', 'waiting', 'due']);
-const participationFields = Object.freeze(['owner', 'due']);
+const manualFields = Object.freeze(['state', 'summary', 'next', 'owner', 'waiting', 'due', 'priority']);
+const participationFields = Object.freeze(['owner', 'due', 'priority']);
 export const isPending = task => !['完了', '対象外'].includes(task.state);
 
 export function getEditableFields(source, role) {
