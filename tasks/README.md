@@ -23,6 +23,12 @@
 | TASK-015 | 概要更新から戻ったときに元の業務を見失わないようにする | [TASK-015-edit-return-position.md](TASK-015-edit-return-position.md) |
 | TASK-016 | 大会種別のひな型で概要更新を選択式にする | [TASK-016-edit-choice-templates.md](TASK-016-edit-choice-templates.md) |
 | TASK-017 | 調整さんの作成画面と集計用 URL を大会から開く | [TASK-017-chouseisan-survey.md](TASK-017-chouseisan-survey.md) |
+| TASK-018 | 事務局が大会を新規登録する手順を決める | [TASK-018-tournament-registration-flow.md](TASK-018-tournament-registration-flow.md) |
+| TASK-019 | 大会登録時に大会ごとのひな型を選べるようにする | [TASK-019-tournament-template-selection.md](TASK-019-tournament-template-selection.md) |
+| TASK-020 | 大会種別から設定ファイルに従って初期タスク一覧を自動作成する | [TASK-020-default-tournament-tasks.md](TASK-020-default-tournament-tasks.md) |
+| TASK-021 | 概要の編集候補をタスク種別ごとに設定する | [TASK-021-task-type-choices.md](TASK-021-task-type-choices.md) |
+| TASK-022 | Gmail の大会案内からタスク一覧の下書きを作る業務を設計する | [TASK-022-gmail-task-draft-design.md](TASK-022-gmail-task-draft-design.md) |
+| TASK-023 | 大会一覧でタスクの表示・非表示を切り替えられるようにする | [TASK-023-tournament-task-visibility.md](TASK-023-tournament-task-visibility.md) |
 
 構成案と、各タスクを並行して進められる条件は [PWA 設計案](../docs/pwa-architecture.md) を参照する。
 
